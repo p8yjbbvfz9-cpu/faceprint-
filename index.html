@@ -1,1107 +1,836 @@
 <!DOCTYPE html>
-
 <html lang="en">
-
 <head>
-
 <meta charset="UTF-8">
-
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<title>FACEPRINT</title>
-
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-
+<title>FACEPRINT — Facial Identification Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
+<script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
 <style>
-
-* {
-
-  box-sizing: border-box;
-
+:root{
+  --bg:#131211; --panel:#171613; --line:#2b2923; --line2:#3d392f;
+  --ink:#ece7da; --dim:#9a9382; --faint:#7a7466;
+  --amber:#e6a437; --amber-dk:#8a6520;
+  --red:#cf5b47; --ok:#9fc06a;
+  --mono:'IBM Plex Mono',monospace; --sans:'Space Grotesk',sans-serif;
 }
-
-:root {
-
-  --paper: #EFE8D9;
-
-  --ink: #1A160A;
-
-  --red: #C22F1A;
-
+*{box-sizing:border-box;margin:0;padding:0}
+html{background:var(--bg)}
+body{
+  font-family:var(--sans);font-size:14px;line-height:1.5;color:var(--ink);
+  background-color:var(--bg);
+  background-image:radial-gradient(circle,#1a1815 1px,transparent 1px);
+  background-size:26px 26px;
+  -webkit-font-smoothing:antialiased;
 }
+.hidden{display:none!important}
+.wrap{max-width:1180px;margin:0 auto;padding:26px 20px 70px}
 
-body {
+/* ---------- header ---------- */
+header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;
+  padding-bottom:16px;border-bottom:1px solid var(--line);margin-bottom:22px;flex-wrap:wrap}
+.brand{display:flex;gap:14px;align-items:center}
+.mark{width:38px;height:38px;background:var(--amber);color:#171410;display:flex;align-items:center;justify-content:center;flex:none}
+.mark svg{width:22px;height:22px;stroke-width:1.8}
+.word{font-size:21px;font-weight:700;letter-spacing:.08em}
+.sub{font-family:var(--mono);font-size:10px;letter-spacing:.24em;color:var(--dim);margin-top:2px}
+.statusbar{display:flex;gap:22px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;color:var(--dim);align-items:center}
+.stat{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.stat svg{width:13px;height:13px;stroke-width:1.6}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--dim);animation:pulse 1.2s infinite}
+.dot.ok{background:var(--amber);animation:none}
+.dot.err{background:var(--red);animation:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 
-  margin: 0;
+/* ---------- main grid ---------- */
+main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);border:1px solid var(--line);background:var(--panel)}
+.col-left{border-right:1px solid var(--line);min-width:0}
+.col-right{min-width:0}
+.seclabel{font-family:var(--mono);font-size:10.5px;letter-spacing:.22em;color:var(--dim);
+  padding:14px 18px 10px;display:flex;gap:10px;align-items:baseline;text-transform:uppercase}
+.seclabel .n{color:var(--amber)}
+.seclabel .meta{margin-left:auto;color:var(--faint);letter-spacing:.04em;text-transform:none;
+  font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:55%}
 
-  padding: 16px;
+/* ---------- dropzone / photo ---------- */
+.photoWrap{padding:0 18px 18px;position:relative}
+.dropzone{border:1px dashed var(--line2);min-height:330px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:14px;cursor:pointer;transition:all .15s;text-align:center;padding:20px}
+.dropzone svg{width:38px;height:38px;stroke-width:1.1;color:var(--dim);transition:color .15s}
+.dropzone:hover,.photoWrap.drag .dropzone{border-color:var(--amber)}
+.dropzone:hover svg{color:var(--amber)}
+.dz-t{font-family:var(--mono);font-size:13px;letter-spacing:.28em;color:var(--ink)}
+.dz-s{font-family:var(--mono);font-size:10.5px;color:var(--dim);letter-spacing:.05em}
+.photoWrap.drag .canvasWrap{border-color:var(--amber)}
+.canvasWrap{position:relative;border:1px solid var(--line2);line-height:0}
+#photoCanvas{display:block;max-width:100%;height:auto}
+.scanline{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}
+.scanline.on{display:block}
+.scanline::before{content:'';position:absolute;left:0;right:0;height:54px;
+  background:rgba(230,164,55,.07);border-bottom:1px solid rgba(230,164,55,.85);
+  animation:sweep 1.5s linear infinite}
+@keyframes sweep{from{top:-54px}to{top:100%}}
+#noFace{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(19,18,17,.72);line-height:1.4}
+.nf-box{border:1px solid var(--red);padding:18px 22px;text-align:center;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--red);background:var(--bg)}
+.nf-box button{margin-top:12px}
 
-  background: #D9D1BC;
+/* ---------- specimen strip ---------- */
+.specimenStrip{display:flex;gap:26px;align-items:flex-start;padding:6px 18px 4px;flex-wrap:wrap;
+  opacity:0;transform:translateY(8px);transition:opacity .5s,transform .5s}
+.specimenStrip.show{opacity:1;transform:none}
+.specimen{flex:none}
+.spec-frame{position:relative;border:1px solid var(--line2);line-height:0;padding:5px}
+.spec-frame canvas{display:block;width:150px;height:190px}
+.spec-cap,.wheel-cap,.sig-cap{font-family:var(--mono);font-size:9px;letter-spacing:.26em;color:var(--dim);text-align:center;margin-top:7px}
+.wheelWrap{flex:none;text-align:center}
+.wheelWrap canvas{display:block}
+.sigblock{flex:1;min-width:170px}
+.sig-id{font-family:var(--mono);font-size:17px;font-weight:600;letter-spacing:.1em;color:var(--amber);text-align:center;margin-top:14px}
+#constCanvas{display:block;margin:6px auto 0;width:100%;max-width:230px;height:auto}
 
-  color: var(--ink);
+/* ---------- action row / name form ---------- */
+.fileRow{display:flex;gap:10px;padding:14px 18px 18px;flex-wrap:wrap}
+.nameForm{display:flex;gap:8px;padding:0 18px 18px;flex-wrap:wrap}
+input[type=text],select{
+  font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--bg);
+  border:1px solid var(--line2);padding:10px 12px;outline:none;min-width:0;flex:1}
+input[type=text]:focus,select:focus{border-color:var(--amber)}
+select{flex:none}
 
-  font-family: 'IBM Plex Mono', monospace;
+/* ---------- buttons ---------- */
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+  background:transparent;color:var(--ink);border:1px solid var(--line2);padding:10px 16px;
+  cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .15s;white-space:nowrap}
+.btn svg{width:13px;height:13px;stroke-width:1.8}
+.btn:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}
+.btn.solid{background:var(--amber);border-color:var(--amber);color:#171410;font-weight:600}
+.btn.solid:hover:not(:disabled){background:#f0b24f;color:#171410}
+.btn.ghost{border-color:transparent;color:var(--dim)}
+.btn:disabled{opacity:.35;cursor:not-allowed}
+.iconbtn{background:transparent;border:1px solid var(--line2);color:var(--dim);width:32px;height:32px;
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;flex:none}
+.iconbtn svg{width:14px;height:14px}
+.iconbtn:hover{border-color:var(--amber);color:var(--amber)}
+.iconbtn.confirm{border-color:var(--red);color:var(--red);font-family:var(--mono);font-size:9px;letter-spacing:.1em;width:auto;padding:0 8px}
 
+/* ---------- log ---------- */
+.log{font-family:var(--mono);font-size:11.5px;line-height:1.75;height:196px;overflow-y:auto;
+  background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 16px}
+.ll{color:var(--dim);animation:llin .3s}
+.ll .lt{color:var(--faint);margin-right:8px}
+.ll.ok{color:#d8b26a}
+.ll.err{color:var(--red)}
+@keyframes llin{from{opacity:0;transform:translateX(-4px)}to{opacity:1}}
+
+/* ---------- match panel ---------- */
+.matchPanel{margin:16px 16px 4px;border:1px solid var(--amber-dk);background:#1f1a12;animation:llin .4s}
+.mp-head{display:flex;align-items:center;gap:9px;font-family:var(--mono);font-size:11px;
+  letter-spacing:.2em;color:var(--amber);padding:11px 14px;border-bottom:1px solid var(--amber-dk)}
+.mp-head svg{width:13px;height:13px;stroke-width:1.8}
+.mp-head .pulse{margin-left:auto;width:7px;height:7px;background:var(--amber);border-radius:50%;animation:pulse 1.1s infinite}
+.mp-body{padding:13px 14px 15px}
+.mp-name{font-size:19px;font-weight:700;letter-spacing:.02em}
+.mp-verdict{font-family:var(--mono);font-size:11px;letter-spacing:.12em;margin:4px 0 12px}
+.v-strong{color:var(--ok)} .v-likely{color:var(--amber)} .v-weak{color:var(--dim)} .v-self{color:var(--ink)}
+.mp-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.mp-none{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.mp-add{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- channels ---------- */
+.channels{border-top:1px solid var(--line)}
+.ch-row{display:flex;align-items:center;gap:14px;padding:13px 18px;border-bottom:1px solid var(--line);transition:background .15s}
+.ch-row:first-child{border-top:none}
+.ch-row.armed:hover{background:#1c1a14}
+.ch-row.armed{border-left:2px solid var(--amber-dk)}
+.ch-l{flex:1;min-width:0}
+.ch-name{font-family:var(--mono);font-size:12px;font-weight:600;letter-spacing:.12em;display:flex;align-items:center;gap:8px}
+.ch-tag{font-size:8.5px;letter-spacing:.14em;color:var(--amber);border:1px solid var(--amber-dk);padding:2px 6px}
+.ch-desc{font-size:11.5px;color:var(--dim);margin-top:3px}
+.hostRow{display:flex;align-items:center;gap:8px;padding:11px 18px;border-bottom:1px solid var(--line)}
+.host-url{font-family:var(--mono);font-size:10.5px;color:var(--faint);flex:1;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.host-url.ok{color:#d8b26a}
+.note{font-size:11.5px;color:var(--dim);padding:12px 18px 16px;line-height:1.6}
+.note em{color:#c8b890;font-style:normal}
+
+/* ---------- dossiers ---------- */
+.dossiers{margin-top:22px;border:1px solid var(--line);background:var(--panel)}
+#dossierList{border-top:1px solid var(--line)}
+.empty{padding:26px 18px;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em}
+.d-row{display:flex;gap:16px;padding:14px 18px;border-bottom:1px solid var(--line);align-items:flex-start;transition:background .15s}
+.d-row:last-child{border-bottom:none}
+.d-row.best{background:#1e1a12;box-shadow:inset 2px 0 0 var(--amber)}
+.d-thumb{width:52px;height:66px;object-fit:cover;border:1px solid var(--line2);filter:grayscale(.35) contrast(1.05);flex:none}
+.d-main{flex:1;min-width:0}
+.d-top{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.d-name{font-size:15px;font-weight:700;letter-spacing:.02em}
+.d-sig{font-family:var(--mono);font-size:10px;color:var(--faint);letter-spacing:.08em}
+.d-dist{font-family:var(--mono);font-size:10.5px;letter-spacing:.1em;margin-left:auto}
+.d-chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.chip{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+  color:#d8b26a;border:1px solid var(--amber-dk);padding:4px 9px;text-decoration:none;
+  display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+.chip svg{width:10px;height:10px}
+.chip:hover{background:var(--amber);color:#171410}
+.d-add{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--dim);
+  border:1px dashed var(--line2);background:none;padding:4px 9px;cursor:pointer;transition:all .15s}
+.d-add:hover{color:var(--amber);border-color:var(--amber)}
+.d-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.d-meta{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:7px;letter-spacing:.05em}
+
+footer{margin-top:22px;font-family:var(--mono);font-size:10px;color:var(--faint);
+  letter-spacing:.06em;line-height:1.7;max-width:840px}
+
+/* ---------- toasts ---------- */
+.toasts{position:fixed;bottom:20px;left:20px;z-index:99;display:flex;flex-direction:column;gap:8px}
+.toast{font-family:var(--mono);font-size:11.5px;color:var(--ink);background:#1e1b15;
+  border-left:2px solid var(--amber);padding:11px 16px;max-width:320px;animation:tin .3s}
+.toast.out{opacity:0;transform:translateX(-8px);transition:all .35s}
+@keyframes tin{from{opacity:0;transform:translateX(-12px)}to{opacity:1}}
+
+@media(max-width:960px){
+  main{grid-template-columns:1fr}
+  .col-left{border-right:none;border-bottom:1px solid var(--line)}
 }
-
-.frame {
-
-  max-width: 1260px;
-
-  margin: auto;
-
-  background: var(--paper);
-
-  border: 2px solid var(--ink);
-
-}
-
-header {
-
-  padding: 16px;
-
-  border-bottom: 2px solid var(--ink);
-
-  font-size: 12px;
-
-  letter-spacing: 2px;
-
-}
-
-.hero {
-
-  padding: 30px;
-
-  border-bottom: 2px solid var(--ink);
-
-}
-
-h1 {
-
-  font-family: 'Instrument Serif', Georgia, serif;
-
-  font-size: clamp(45px, 7vw, 90px);
-
-  font-weight: normal;
-
-  line-height: 1;
-
-  margin: 0;
-
-}
-
-h1 em {
-
-  color: var(--red);
-
-}
-
-.hero p {
-
-  font-size: 12px;
-
-  line-height: 1.8;
-
-}
-
-.stages {
-
-  display: grid;
-
-  grid-template-columns: repeat(3, 1fr);
-
-  border-bottom: 2px solid var(--ink);
-
-}
-
-.stage {
-
-  padding: 16px;
-
-  border-right: 1px solid #aaa;
-
-  font-size: 12px;
-
-}
-
-.stage:last-child {
-
-  border-right: 0;
-
-}
-
-.stage strong {
-
-  color: var(--red);
-
-}
-
-.status {
-
-  margin-top: 8px;
-
-  font-size: 10px;
-
-}
-
-.workspace {
-
-  display: grid;
-
-  grid-template-columns: 1fr 1fr;
-
-}
-
-.panel {
-
-  padding: 24px;
-
-  min-width: 0;
-
-}
-
-.panel + .panel {
-
-  border-left: 1px solid #aaa;
-
-}
-
-.panel-head {
-
-  padding-bottom: 12px;
-
-  border-bottom: 1px solid var(--ink);
-
-  font-size: 12px;
-
-  letter-spacing: 1px;
-
-}
-
-.dropzone {
-
-  border: 2px dashed #928A79;
-
-  padding: 40px 15px;
-
-  margin-top: 20px;
-
-  text-align: center;
-
-}
-
-.dropzone.drag {
-
-  border-color: var(--red);
-
-  background: #E5D5C4;
-
-}
-
-.dropzone h2 {
-
-  font-family: 'Instrument Serif', Georgia, serif;
-
-  font-size: 30px;
-
-  font-weight: normal;
-
-}
-
-input[type="file"] {
-
-  display: block;
-
-  max-width: 100%;
-
-  margin: 20px auto;
-
-  font: inherit;
-
-  font-size: 12px;
-
-}
-
-button, .download {
-
-  display: inline-block;
-
-  background: var(--red);
-
-  color: var(--paper);
-
-  border: 0;
-
-  padding: 13px 20px;
-
-  font: inherit;
-
-  font-size: 12px;
-
-  cursor: pointer;
-
-  text-decoration: none;
-
-  margin-top: 15px;
-
-}
-
-button:disabled {
-
-  opacity: .4;
-
-  cursor: default;
-
-}
-
-.imgwrap {
-
-  position: relative;
-
-  margin-top: 20px;
-
-  background: #1A160A;
-
-}
-
-.imgwrap img {
-
-  display: block;
-
-  width: 100%;
-
-  height: auto;
-
-}
-
-canvas {
-
-  position: absolute;
-
-  inset: 0;
-
-  width: 100%;
-
-  height: 100%;
-
-  pointer-events: none;
-
-}
-
-.scanline {
-
-  display: none;
-
-  position: absolute;
-
-  width: 100%;
-
-  height: 3px;
-
-  background: var(--red);
-
-  box-shadow: 0 0 15px var(--red);
-
-  pointer-events: none;
-
-}
-
-.scanning .scanline {
-
-  display: block;
-
-  animation: scan 1.5s linear infinite;
-
-}
-
-@keyframes scan {
-
-  from { top: 0; }
-
-  to { top: calc(100% - 3px); }
-
-}
-
-.exhibit {
-
-  margin: 25px auto;
-
-  max-width: 300px;
-
-  padding: 12px;
-
-  background: #F7F2E6;
-
-  box-shadow: 7px 8px 0 #0002;
-
-  transform: rotate(-1.5deg);
-
-}
-
-.exhibit img {
-
-  display: block;
-
-  width: 100%;
-
-}
-
-.exhibit p {
-
-  font-size: 10px;
-
-  letter-spacing: 1px;
-
-}
-
-#message {
-
-  font-size: 12px;
-
-  line-height: 1.7;
-
-  margin-top: 20px;
-
-  overflow-wrap: anywhere;
-
-}
-
-[hidden] {
-
-  display: none !important;
-
-}
-
-footer {
-
-  border-top: 2px solid var(--ink);
-
-  padding: 24px;
-
-  font-size: 11px;
-
-  line-height: 1.8;
-
-}
-
-@media(max-width: 800px) {
-
-  .workspace {
-
-    grid-template-columns: 1fr;
-
-  }
-
-  .panel + .panel {
-
-    border-left: 0;
-
-    border-top: 1px solid #aaa;
-
-  }
-
-  .stage {
-
-    padding: 10px;
-
-  }
-
-}
-
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-thumb{background:var(--line2)}
+::-webkit-scrollbar-track{background:transparent}
 </style>
-
 </head>
-
 <body>
+<div class="wrap">
 
-<div class="frame">
+  <header>
+    <div class="brand">
+      <div class="mark"><i data-lucide="fingerprint"></i></div>
+      <div>
+        <div class="word">FACEPRINT</div>
+        <div class="sub">FACIAL IDENTIFICATION CONSOLE · REV 1.0</div>
+      </div>
+    </div>
+    <div class="statusbar">
+      <div class="stat"><span class="dot" id="modelDot"></span><span id="modelStat">LOADING NETS</span></div>
+      <div class="stat"><i data-lucide="user"></i><span id="dossierCount">0 IDENTITIES</span></div>
+    </div>
+  </header>
 
-<header>
+  <main>
+    <!-- ============ LEFT COLUMN ============ -->
+    <section class="col-left">
+      <div class="seclabel"><span class="n">01</span> EVIDENCE PHOTO <span class="meta" id="fileMeta"></span></div>
+      <div class="photoWrap" id="photoWrap">
+        <div class="dropzone" id="dropzone">
+          <i data-lucide="scan-face"></i>
+          <div class="dz-t">DROP EVIDENCE PHOTO</div>
+          <div class="dz-s">click to browse &nbsp;·&nbsp; or paste from clipboard (Ctrl+V)</div>
+        </div>
+        <div class="canvasWrap hidden" id="canvasWrap">
+          <canvas id="photoCanvas"></canvas>
+          <div class="scanline" id="scanline"></div>
+          <div id="noFace" class="hidden">
+            <div class="nf-box">NO FACE DETECTED IN THIS PHOTO<br>TRY A CLEARER, FRONT-FACING SHOT
+              <br><button class="btn" id="btnRetry">LOAD ANOTHER</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept="image/*" hidden>
 
-FACEPRINT / LOCAL IMAGE CONSOLE
+      <div class="specimenStrip" id="specimenStrip">
+        <div class="specimen">
+          <div class="spec-frame"><canvas id="cropCanvas" width="150" height="190"></canvas></div>
+          <div class="spec-cap">SPECIMEN — FACE CROP</div>
+        </div>
+        <div class="wheelWrap">
+          <canvas id="wheelCanvas" width="196" height="196"></canvas>
+          <div class="wheel-cap">128-D BIOMETRIC SIGNATURE</div>
+        </div>
+        <div class="sigblock">
+          <div class="sig-id" id="sigId">FP-····-····</div>
+          <canvas id="constCanvas" width="230" height="132"></canvas>
+          <div class="sig-cap">68-PT FACE GEOMETRY</div>
+        </div>
+      </div>
 
-</header>
+      <div class="fileRow hidden" id="fileRow">
+        <button class="btn" id="btnFileNew"><i data-lucide="file-plus-2"></i> FILE AS NEW IDENTITY</button>
+        <button class="btn ghost" id="btnReset"><i data-lucide="rotate-ccw"></i> NEW PHOTO</button>
+      </div>
+      <div class="nameForm hidden" id="nameForm">
+        <input type="text" id="nameInput" placeholder="identity name — e.g. Jane Doe" maxlength="48">
+        <button class="btn solid" id="btnSaveName">FILE</button>
+        <button class="btn ghost" id="btnCancelName">CANCEL</button>
+      </div>
+    </section>
 
-<section class="hero">
+    <!-- ============ RIGHT COLUMN ============ -->
+    <section class="col-right">
+      <div class="seclabel"><span class="n">02</span> PROCESS LOG</div>
+      <div class="log" id="log"></div>
 
-<h1>One photograph.<br>
+      <div class="matchPanel hidden" id="matchPanel">
+        <div class="mp-head"><i data-lucide="search"></i> IDENT MATCH <span class="pulse"></span></div>
+        <div class="mp-body" id="matchBody"></div>
+      </div>
 
-<em>Every detail.</em></h1>
+      <div class="seclabel"><span class="n">03</span> SEARCH CHANNELS</div>
+      <div class="channels" id="channels"></div>
+      <div class="hostRow">
+        <span class="host-url" id="hostUrl">— no specimen hosted —</span>
+        <button class="iconbtn" id="btnCopyUrl" title="copy hosted URL"><i data-lucide="copy"></i></button>
+      </div>
+      <p class="note">Search engines can only index <em>public</em> pages — <em>Yandex ranks face similarity best</em>, and its results frequently include Instagram, VK and TikTok profiles. When you confirm an account, link it to the identity dossier below and every future photo of that person will auto-match.</p>
+    </section>
+  </main>
 
-<p>
+  <section class="dossiers">
+    <div class="seclabel"><span class="n">04</span> KNOWN FACES
+      <span class="meta">watchlist — auto-matched against every specimen, stored locally in this browser</span></div>
+    <div id="dossierList"></div>
+  </section>
 
-Select a photograph to detect and isolate faces.
-
-All photograph processing takes place locally
-
-inside your browser.
-
-</p>
-
-</section>
-
-<section class="stages">
-
-<div class="stage">
-
-<strong>01</strong> UPLOAD
-
-<div class="status" id="uploadStatus">
-
-Waiting for photograph
-
+  <footer>
+    FACEPRINT REV 1.0 — all face detection, landmarking and biometric matching runs entirely in this browser tab.
+    Only the cropped face ("specimen") is uploaded to a temporary public image host (catbox.moe, tmpfiles fallback)
+    so the search engines can fetch it; nothing else leaves your machine. Watchlist data never leaves localStorage.
+  </footer>
 </div>
-
-</div>
-
-<div class="stage">
-
-<strong>02</strong> DETECT
-
-<div class="status" id="detectStatus">
-
-Standing by
-
-</div>
-
-</div>
-
-<div class="stage">
-
-<strong>03</strong> CROP
-
-<div class="status" id="cropStatus">
-
-Awaiting image
-
-</div>
-
-</div>
-
-</section>
-
-<section class="workspace">
-
-<div class="panel">
-
-<div class="panel-head">
-
-SUBJECT PHOTOGRAPH
-
-</div>
-
-<div class="dropzone" id="dropzone">
-
-<h2>Select a photograph</h2>
-
-<input type="file"
-
-       id="fileInput"
-
-       accept="image/*">
-
-<p style="font-size:11px">
-
-Photo library, camera, files,
-
-drag and drop or clipboard paste.
-
-</p>
-
-</div>
-
-<div class="imgwrap" id="imgwrap" hidden>
-
-<img id="preview" alt="Selected photograph">
-
-<canvas id="overlay"></canvas>
-
-<div class="scanline"></div>
-
-</div>
-
-<button id="scanBtn" disabled>
-
-SCAN PHOTOGRAPH
-
-</button>
-
-<button id="resetBtn">
-
-NEW PHOTOGRAPH
-
-</button>
-
-<div id="message" role="status">
-
-Ready to load a photograph.
-
-</div>
-
-</div>
-
-<div class="panel">
-
-<div class="panel-head">
-
-EXHIBIT / FACE CROP
-
-</div>
-
-<p id="empty" style="font-size:12px">
-
-Awaiting photograph.
-
-</p>
-
-<div class="exhibit" id="exhibit" hidden>
-
-<img id="crop" alt="Detected face crop">
-
-<p>EXHIBIT A / LOCAL FACE CROP</p>
-
-</div>
-
-<a id="download"
-
-   class="download"
-
-   download="faceprint-crop.jpg"
-
-   hidden>
-
-SAVE FACE CROP
-
-</a>
-
-</div>
-
-</section>
-
-<footer>
-
-FACEPRINT / Local image processing.<br>
-
-Photographs are not automatically uploaded
-
-to external hosting services.
-
-</footer>
-
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<div class="toasts" id="toasts"></div>
 
 <script>
+/* ================= helpers ================= */
+const $ = s => document.querySelector(s);
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function dist(a,b){ let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); }
+function verdictOf(d){
+  if(d==null) return null;
+  if(d < 0.06) return {label:'SELF',   cls:'v-self'};
+  if(d <= 0.40) return {label:'STRONG', cls:'v-strong'};
+  if(d <= 0.52) return {label:'LIKELY', cls:'v-likely'};
+  if(d <= 0.62) return {label:'WEAK',   cls:'v-weak'};
+  return null;
+}
+function signatureId(desc){
+  let h = 2166136261;
+  for(let i=0;i<desc.length;i+=8){
+    let s=0; for(let j=0;j<8 && i+j<desc.length;j++) s += desc[i+j]*(j+1);
+    h ^= Math.round(s*1000); h = Math.imul(h,16777619)>>>0;
+  }
+  const hex = h.toString(16).toUpperCase().padStart(8,'0');
+  return 'FP-'+hex.slice(0,4)+'-'+hex.slice(4,8);
+}
+const bootT = performance.now();
+function log(msg, cls=''){
+  const el=document.createElement('div'); el.className='ll '+cls;
+  const t=((performance.now()-bootT)/1000).toFixed(1).padStart(6,'0');
+  el.innerHTML='<span class="lt">['+t+']</span>'+escapeHtml(msg);
+  const l=$('#log'); l.appendChild(el); l.scrollTop=l.scrollHeight;
+}
+function toast(msg){
+  const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  $('#toasts').appendChild(t);
+  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),380); },3400);
+}
+function loadImg(url){ return new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=rej; i.src=url; }); }
 
-const $ = id => document.getElementById(id);
+/* ================= constants & state ================= */
+const MODEL_URLS = [
+  'https://cdn.jsdelivr.net/gh/vladmandic/face-api@master/model',
+  'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights'
+];
+const ENGINES = [
+  { name:'YANDEX IMAGES', tag:'PRIMARY', desc:'Best-in-class facial matching — surfaces Instagram, VK & TikTok pages.',
+    url:u=>`https://yandex.com/images/search?rpt=imageview&url=${encodeURIComponent(u)}` },
+  { name:'GOOGLE LENS', tag:null, desc:'Broad coverage across the open web and news photos.',
+    url:u=>`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(u)}` },
+  { name:'BING VISUAL', tag:null, desc:'Secondary coverage — good for LinkedIn headshots and press.',
+    url:u=>`https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:${encodeURIComponent(u)}` },
+  { name:'TINEYE', tag:null, desc:'Finds exact and near-exact copies of the photograph.',
+    url:u=>`https://tineye.com/search?url=${encodeURIComponent(u)}` },
+];
+const PLATFORMS = ['instagram','x','tiktok','facebook','linkedin','youtube','reddit','other'];
 
-const input = $('fileInput');
+const state = {
+  ready:false, busy:false, modelPromise:null,
+  desc:null, landmarks:null, cropURL:null, thumb:null,
+  hosted:null, sigId:null, imgName:'', match:null
+};
+let dossiers = [];
+try{ dossiers = JSON.parse(localStorage.getItem('fp_dossiers')||'[]'); }catch(e){ dossiers=[]; }
+const saveDossiers = ()=> localStorage.setItem('fp_dossiers', JSON.stringify(dossiers));
 
-const preview = $('preview');
-
-const overlay = $('overlay');
-
-const wrap = $('imgwrap');
-
-const dropzone = $('dropzone');
-
-const scanBtn = $('scanBtn');
-
-let imageURL = null;
-
-let modelPromise = null;
-
-let runId = 0;
-
-let detections = [];
-
-function message(text) {
-
-  $('message').textContent = text;
-
+/* ================= models ================= */
+function setModelStat(st){
+  const dot=$('#modelDot'), txt=$('#modelStat');
+  dot.className='dot'+(st==='ok'?' ok':st==='err'?' err':'');
+  txt.textContent = st==='ok' ? 'NETS READY' : st==='err' ? 'NETS OFFLINE' : 'LOADING NETS';
+}
+async function loadModels(){
+  for(const base of MODEL_URLS){
+    try{
+      await Promise.all([
+        faceapi.nets.tinyFaceDetector.loadFromUri(base),
+        faceapi.nets.faceLandmark68Net.loadFromUri(base),
+        faceapi.nets.faceRecognitionNet.loadFromUri(base)
+      ]);
+      state.ready=true; setModelStat('ok');
+      log('nets: ready — tiny-yolo detector · 68-pt landmarks · 128-d resnet embed','ok');
+      return;
+    }catch(e){ /* try next mirror */ }
+  }
+  setModelStat('err');
+  log('nets: failed to download models — check connection and reload','err');
 }
 
-function status(id, text) {
-
-  $(id).textContent = text;
-
-}
-
-function clearCrop() {
-
-  $('exhibit').hidden = true;
-
-  $('download').hidden = true;
-
-  $('empty').hidden = false;
-
-  $('crop').removeAttribute('src');
-
-  $('download').removeAttribute('href');
-
-  detections = [];
-
-  overlay.getContext('2d').clearRect(
-
-    0, 0, overlay.width, overlay.height
-
-  );
-
-}
-
-async function loadModels() {
-
-  if (modelPromise) return modelPromise;
-
-  modelPromise = (async () => {
-
-    if (typeof faceapi === 'undefined') {
-
-      throw new Error('Face detection library unavailable');
-
+/* ================= channels ================= */
+function renderChannels(){
+  const host=$('#channels'); host.innerHTML='';
+  ENGINES.forEach(e=>{
+    const row=document.createElement('div');
+    row.className='ch-row'+(state.hosted?' armed':'');
+    row.innerHTML =
+      '<div class="ch-l"><div class="ch-name">'+e.name+
+        (e.tag?'<span class="ch-tag">'+e.tag+'</span>':'')+
+      '</div><div class="ch-desc">'+e.desc+'</div></div>'+
+      '<button class="btn launch"'+(state.hosted?'':' disabled')+'><i data-lucide="external-link"></i>LAUNCH</button>';
+    if(state.hosted){
+      row.querySelector('.launch').onclick=()=>{
+        log('channel: launched '+e.name); window.open(e.url(state.hosted),'_blank');
+      };
     }
+    host.appendChild(row);
+  });
+  lucide.createIcons();
+}
+function updateHostRow(){
+  const el=$('#hostUrl');
+  if(state.hosted){ el.textContent=state.hosted; el.classList.add('ok'); }
+  else{ el.textContent='— no specimen hosted —'; el.classList.remove('ok'); }
+  $('#btnCopyUrl').style.opacity = state.hosted?1:.35;
+}
 
-    const sources = [
-
-      'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights',
-
-      'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights'
-
-    ];
-
-    for (const source of sources) {
-
-      try {
-
-        await faceapi.nets.tinyFaceDetector
-
-          .loadFromUri(source);
-
-        return;
-
-      } catch (error) {
-
-        console.warn(error);
-
+/* ================= wheel & constellation ================= */
+let wheelRAF=null;
+function startWheel(desc){
+  const c=$('#wheelCanvas'), ctx=c.getContext('2d');
+  let maxV=0.001; for(let i=0;i<desc.length;i++) maxV=Math.max(maxV,Math.abs(desc[i]));
+  const t0=performance.now();
+  cancelAnimationFrame(wheelRAF);
+  const draw=(t)=>{
+    const prog=Math.min(1,(t-t0)/1400), ease=1-Math.pow(1-prog,3);
+    const rot=t/1000*0.12, W=c.width,H=c.height,cx=W/2,cy=H/2;
+    ctx.clearRect(0,0,W,H);
+    ctx.lineWidth=1;
+    // outer ring + registration ticks
+    ctx.strokeStyle='rgba(230,164,55,.22)';
+    ctx.beginPath(); ctx.arc(cx,cy,92,0,Math.PI*2); ctx.stroke();
+    ctx.strokeStyle='rgba(230,164,55,.4)';
+    for(let k=0;k<8;k++){
+      const a=k*Math.PI/4;
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*92,cy+Math.sin(a)*92);
+      ctx.lineTo(cx+Math.cos(a)*96,cy+Math.sin(a)*96);
+      ctx.stroke();
+    }
+    // 128 descriptor spokes, revealed progressively
+    const n=Math.max(2,Math.floor(ease*desc.length));
+    for(let i=0;i<n;i++){
+      const v=Math.min(1,Math.abs(desc[i])/maxV);
+      const a=(i/desc.length)*Math.PI*2+rot;
+      const r2=26+v*58, al=0.22+v*0.72;
+      ctx.strokeStyle='rgba(230,164,55,'+al.toFixed(2)+')';
+      ctx.beginPath();
+      ctx.moveTo(cx+Math.cos(a)*26, cy+Math.sin(a)*26);
+      ctx.lineTo(cx+Math.cos(a)*r2, cy+Math.sin(a)*r2);
+      ctx.stroke();
+    }
+    // hub
+    ctx.strokeStyle='rgba(230,164,55,.55)';
+    ctx.beginPath(); ctx.arc(cx,cy,26,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='rgba(230,164,55,.95)';
+    ctx.beginPath(); ctx.arc(cx,cy,2,0,Math.PI*2); ctx.fill();
+    wheelRAF=requestAnimationFrame(draw);
+  };
+  wheelRAF=requestAnimationFrame(draw);
+}
+function drawConstellation(points){
+  const c=$('#constCanvas'), ctx=c.getContext('2d'), W=c.width, H=c.height;
+  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  points.forEach(p=>{ mnx=Math.min(mnx,p.x); mxx=Math.max(mxx,p.x); mny=Math.min(mny,p.y); mxy=Math.max(mxy,p.y); });
+  const s=Math.min((W-30)/(mxx-mnx||1),(H-24)/(mxy-mny||1));
+  const ox=(W-(mxx-mnx)*s)/2-mnx*s, oy=(H-(mxy-mny)*s)/2-mny*s;
+  const P=points.map(p=>[p.x*s+ox,p.y*s+oy]);
+  const GROUPS=[[0,16],[17,21],[22,26],[27,30],[31,35],[36,41],[42,47],[48,59],[60,67]];
+  function paint(upto){
+    ctx.clearRect(0,0,W,H); ctx.lineWidth=1;
+    GROUPS.forEach(([a,b])=>{
+      ctx.strokeStyle='rgba(236,231,218,.38)';
+      ctx.beginPath();
+      let started=false;
+      for(let i=a;i<=b && i<upto;i++){
+        if(!started){ ctx.moveTo(P[i][0],P[i][1]); started=true; }
+        else ctx.lineTo(P[i][0],P[i][1]);
       }
-
-    }
-
-    throw new Error('Unable to download detection model');
-
-  })().catch(error => {
-
-    modelPromise = null;
-
-    throw error;
-
-  });
-
-  return modelPromise;
-
-}
-
-async function handleFile(file) {
-
-  if (!file) return;
-
-  if (file.type && !file.type.startsWith('image/')) {
-
-    message('Please select an image file.');
-
-    return;
-
-  }
-
-  if (file.size > 15 * 1024 * 1024) {
-
-    message('Please select an image smaller than 15 MB.');
-
-    return;
-
-  }
-
-  const currentRun = ++runId;
-
-  clearCrop();
-
-  wrap.classList.remove('scanning');
-
-  scanBtn.disabled = true;
-
-  status('uploadStatus', 'Loading photograph');
-
-  status('detectStatus', 'Standing by');
-
-  status('cropStatus', 'Awaiting scan');
-
-  if (imageURL) {
-
-    URL.revokeObjectURL(imageURL);
-
-  }
-
-  imageURL = URL.createObjectURL(file);
-
-  preview.onload = () => {
-
-    if (currentRun !== runId) return;
-
-    if (preview.naturalWidth *
-
-        preview.naturalHeight > 30000000) {
-
-      wrap.hidden = true;
-
-      status('uploadStatus', 'Image too large');
-
-      message('Please use a lower resolution image.');
-
-      return;
-
-    }
-
-    wrap.hidden = false;
-
-    scanBtn.disabled = false;
-
-    status('uploadStatus', 'Photograph loaded');
-
-    message(
-
-      'Image loaded: ' +
-
-      preview.naturalWidth + ' × ' +
-
-      preview.naturalHeight +
-
-      ' pixels. Press Scan Photograph.'
-
-    );
-
-  };
-
-  preview.onerror = () => {
-
-    if (currentRun !== runId) return;
-
-    wrap.hidden = true;
-
-    status('uploadStatus', 'Unable to decode');
-
-    message('Try a JPG, PNG or WebP photograph.');
-
-  };
-
-  preview.src = imageURL;
-
-}
-
-function drawDetections() {
-
-  if (!detections.length || wrap.hidden) return;
-
-  overlay.width = preview.naturalWidth;
-
-  overlay.height = preview.naturalHeight;
-
-  const ctx = overlay.getContext('2d');
-
-  ctx.clearRect(
-
-    0, 0, overlay.width, overlay.height
-
-  );
-
-  ctx.strokeStyle = '#C22F1A';
-
-  ctx.lineWidth = Math.max(
-
-    3, overlay.width / 250
-
-  );
-
-  detections.forEach(detection => {
-
-    const b = detection.box;
-
-    ctx.strokeRect(b.x, b.y, b.width, b.height);
-
-  });
-
-}
-
-function createCrop(box) {
-
-  const canvas = document.createElement('canvas');
-
-  const x = Math.max(
-
-    0, box.x - box.width * .25
-
-  );
-
-  const y = Math.max(
-
-    0, box.y - box.height * .35
-
-  );
-
-  const width = Math.min(
-
-    preview.naturalWidth - x,
-
-    box.width * 1.5
-
-  );
-
-  const height = Math.min(
-
-    preview.naturalHeight - y,
-
-    box.height * 1.7
-
-  );
-
-  const scale = Math.min(
-
-    1, 1000 / Math.max(width, height)
-
-  );
-
-  canvas.width = Math.max(
-
-    1, Math.round(width * scale)
-
-  );
-
-  canvas.height = Math.max(
-
-    1, Math.round(height * scale)
-
-  );
-
-  canvas.getContext('2d').drawImage(
-
-    preview,
-
-    x, y, width, height,
-
-    0, 0, canvas.width, canvas.height
-
-  );
-
-  const data = canvas.toDataURL(
-
-    'image/jpeg', .92
-
-  );
-
-  $('crop').src = data;
-
-  $('download').href = data;
-
-  $('exhibit').hidden = false;
-
-  $('download').hidden = false;
-
-  $('empty').hidden = true;
-
-  status('cropStatus', 'Crop ready');
-
-}
-
-async function scan() {
-
-  if (!preview.naturalWidth) return;
-
-  const currentRun = ++runId;
-
-  clearCrop();
-
-  scanBtn.disabled = true;
-
-  wrap.classList.add('scanning');
-
-  status('detectStatus', 'Loading model');
-
-  message('Preparing face detection...');
-
-  try {
-
-    await loadModels();
-
-    if (currentRun !== runId) return;
-
-    status('detectStatus', 'Scanning');
-
-    const results = await faceapi.detectAllFaces(
-
-      preview,
-
-      new faceapi.TinyFaceDetectorOptions({
-
-        inputSize: 416,
-
-        scoreThreshold: 0.4
-
-      })
-
-    );
-
-    if (currentRun !== runId) return;
-
-    detections = results;
-
-    if (!results.length) {
-
-      status('detectStatus', 'No face detected');
-
-      message('Try a clearer photograph.');
-
-      return;
-
-    }
-
-    drawDetections();
-
-    const largest = results.reduce((a, b) => {
-
-      return a.box.width * a.box.height >
-
-             b.box.width * b.box.height ? a : b;
-
+      ctx.stroke();
     });
-
-    createCrop(largest.box);
-
-    status(
-
-      'detectStatus',
-
-      results.length + ' face(s) detected'
-
-    );
-
-    message('Scan complete. Face crop ready to save.');
-
-  } catch (error) {
-
-    if (currentRun !== runId) return;
-
-    status('detectStatus', 'Detection unavailable');
-
-    message(error.message + '. Please try again.');
-
-  } finally {
-
-    if (currentRun === runId) {
-
-      wrap.classList.remove('scanning');
-
-      scanBtn.disabled = false;
-
+    for(let i=0;i<upto;i++){
+      ctx.fillStyle='rgba(230,164,55,.55)';
+      ctx.beginPath(); ctx.arc(P[i][0],P[i][1],1.3,0,Math.PI*2); ctx.fill();
     }
-
   }
-
+  const t0=performance.now();
+  (function step(){
+    const p=Math.min(1,(performance.now()-t0)/850);
+    paint(Math.ceil(p*68));
+    if(p<1) requestAnimationFrame(step);
+  })();
+}
+function typeSig(id){
+  const el=$('#sigId'); let i=0;
+  const iv=setInterval(()=>{
+    i++;
+    let out=id.slice(0,i), rst='';
+    for(let j=i;j<id.length;j++) rst += (id[j]==='-'||id[j]==='.') ? id[j] : '0123456789ABCDEF'[Math.floor(Math.random()*16)];
+    el.textContent=out+rst;
+    if(i>=id.length){ clearInterval(iv); el.textContent=id; }
+  },42);
 }
 
-input.addEventListener('change', () => {
+/* ================= analysis pipeline ================= */
+function resetSpecimen(){
+  state.desc=null; state.landmarks=null; state.hosted=null; state.match=null; state.sigId=null;
+  cancelAnimationFrame(wheelRAF);
+  $('#matchPanel').classList.add('hidden');
+  $('#specimenStrip').classList.remove('show');
+  $('#fileRow').classList.add('hidden'); $('#fileRow').classList.add('hidden');
+  $('#nameForm').classList.add('hidden');
+  renderChannels(); updateHostRow(); renderDossiers();
+}
+async function handleFile(file){
+  if(!file || !file.type.startsWith('image/')){ toast('That does not look like an image file'); return; }
+  if(state.busy) return;
+  state.busy=true;
+  resetSpecimen();
+  state.imgName = file.name || 'clipboard-image.png';
+  $('#fileMeta').textContent = state.imgName;
+  try{
+    const url=URL.createObjectURL(file);
+    const img=await loadImg(url);
+    await analyze(img,url,file);
+  }catch(e){
+    log('evidence: could not decode image','err'); toast('Could not read that image');
+  }
+  state.busy=false;
+}
+async function analyze(img, blobUrl, file){
+  if(!state.ready){ log('analysis: waiting for recognition nets…'); }
+  await state.modelPromise;
 
-  handleFile(input.files[0]);
+  // show photo at fit size
+  const wrapW = Math.max(280, $('#photoWrap').clientWidth - 2);
+  const scale = Math.min(wrapW/img.naturalWidth, 460/img.naturalHeight);
+  const dw=Math.max(120,Math.round(img.naturalWidth*scale)), dh=Math.max(120,Math.round(img.naturalHeight*scale));
+  const cv=$('#photoCanvas'); cv.width=dw; cv.height=dh;
+  const cx=cv.getContext('2d');
+  cx.filter='saturate(.82)';
+  cx.drawImage(img,0,0,dw,dh);
+  cx.filter='none';
 
-  input.value = '';
+  $('#dropzone').classList.add('hidden');
+  $('#canvasWrap').classList.remove('hidden');
+  $('#noFace').classList.add('hidden');
+  $('#scanline').classList.add('on');
 
-});
+  const kb = file.size ? (file.size/1024).toFixed(0)+'KB' : 'clipboard';
+  log('evidence: received "'+state.imgName+'" ('+kb+')');
+  log('analysis: scanning for faces…');
 
-scanBtn.addEventListener('click', scan);
+  const opts = new faceapi.TinyFaceDetectorOptions({inputSize:416, scoreThreshold:0.35});
+  let results=[];
+  try{
+    results = await faceapi.detectAllFaces(img, opts).withFaceLandmarks().withFaceDescriptors();
+  }catch(e){
+    log('analysis: detector error — '+e.message,'err');
+  }
+  $('#scanline').classList.remove('on');
 
-dropzone.addEventListener('dragover', event => {
-
-  event.preventDefault();
-
-  dropzone.classList.add('drag');
-
-});
-
-dropzone.addEventListener('dragleave', () => {
-
-  dropzone.classList.remove('drag');
-
-});
-
-dropzone.addEventListener('drop', event => {
-
-  event.preventDefault();
-
-  dropzone.classList.remove('drag');
-
-  handleFile(event.dataTransfer.files[0]);
-
-});
-
-window.addEventListener('paste', event => {
-
-  if (!event.clipboardData) return;
-
-  const file = Array.from(
-
-    event.clipboardData.files
-
-  ).find(item => item.type.startsWith('image/'));
-
-  if (file) {
-
-    event.preventDefault();
-
-    handleFile(file);
-
+  if(!results.length){
+    log('faces: none detected in evidence photo','err');
+    toast('No face found — try a clearer, front-facing photo');
+    $('#noFace').classList.remove('hidden');
+    $('#fileRow').classList.remove('hidden');
+    $('#btnFileNew').disabled=true;
+    return;
   }
 
-});
+  // pick primary face: best score × area
+  results.sort((a,b)=>(b.detection.score*b.detection.box.area)-(a.detection.score*a.detection.box.area));
+  const R=results[0];
+  log('faces: '+(results.length>1 ? results.length+' detected — tracking primary (largest)' : '1 detected')+
+      ' — confidence '+(R.detection.score*100).toFixed(1)+'%');
+  log('landmarks: 68/68 fixed');
 
-$('resetBtn').addEventListener('click', () => {
+  // draw brackets + landmark points (image coords => display coords)
+  const dx=sx=>sx*(dw/img.naturalWidth), dy=sy=>sy*(dh/img.naturalHeight);
+  const b=R.detection.box;
+  const bx=dx(b.x), by=dy(b.y), bw=dx(b.width), bh=dy(b.height);
+  const L=Math.max(12,Math.min(26,bw*0.22));
+  cx.strokeStyle='#e6a437'; cx.lineWidth=2;
+  [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([x,y,ddx,ddy])=>{
+    cx.beginPath(); cx.moveTo(x+ddx*L,y); cx.lineTo(x,y); cx.lineTo(x,y+ddy*L); cx.stroke();
+  });
+  const pts=R.landmark.positions;
+  cx.fillStyle='rgba(230,164,55,.55)';
+  pts.forEach(p=>{ cx.beginPath(); cx.arc(dx(p.x),dy(p.y),1.25,0,Math.PI*2); cx.fill(); });
 
-  runId++;
+  // specimen crop (expanded, mugshot ratio)
+  const pad=Math.max(b.width,b.height);
+  let nx=b.x-b.width*0.42, ny=b.y-b.height*0.38, nw=b.width*1.84, nh=b.height*2.0;
+  nx=Math.max(0,Math.min(nx,img.naturalWidth-1)); ny=Math.max(0,Math.min(ny,img.naturalHeight-1));
+  nw=Math.min(nw,img.naturalWidth-nx); nh=Math.min(nh,img.naturalHeight-ny);
+  const cc=$('#cropCanvas'), ccx=cc.getContext('2d');
+  ccx.clearRect(0,0,150,190);
+  ccx.filter='grayscale(.3) contrast(1.08) brightness(1.02)';
+  // cover-fit into 150x190
+  const sR=Math.max(150/nw,190/nh), sw=150/sR, sh=190/sR;
+  ccx.drawImage(img, nx+(nw-sw)/2, ny+(nh-sh)/2, sw, sh, 0,0,150,190);
+  ccx.filter='none';
 
-  clearCrop();
+  // signature
+  state.desc=Array.from(R.descriptor);
+  state.landmarks=pts.map(p=>({x:p.x,y:p.y}));
+  state.sigId=signatureId(state.desc);
+  log('descriptor: 128-d signature acquired → '+state.sigId,'ok');
+  typeSig(state.sigId);
+  startWheel(R.descriptor);
+  drawConstellation(state.landmarks);
+  $('#specimenStrip').classList.add('show');
+  $('#fileRow').classList.remove('hidden');
+  const fb=$('#btnFileNew'); fb.disabled=false;
 
-  preview.onload = null;
-
-  preview.onerror = null;
-
-  preview.removeAttribute('src');
-
-  wrap.hidden = true;
-
-  wrap.classList.remove('scanning');
-
-  if (imageURL) {
-
-    URL.revokeObjectURL(imageURL);
-
-    imageURL = null;
-
+  // watchlist compare
+  renderDossiers();          // fills distances
+  const m=findBestMatch();
+  if(m){
+    state.match=m;
+    log('watchlist: MATCH — '+m.dossier.name+' (Δ '+m.distance.toFixed(3)+', '+m.verdict.label.toLowerCase()+')','ok');
+    renderMatchPanel(m);
+  }else{
+    log('watchlist: '+(dossiers.length? 'no matching identity on file' : 'watchlist empty — '+dossiers.length+' identities'));
   }
 
-  input.value = '';
+  // host the cropped face so engines can fetch it
+  log('host: uploading specimen crop…');
+  await hostSpecimen();
+}
+function findBestMatch(){
+  if(!state.desc) return null;
+  let best=null;
+  dossiers.forEach(d=>{
+    const dd=dist(state.desc,d.desc);
+    if(dd<=0.62 && (!best || dd<best.distance)) best={dossier:d, distance:dd, verdict:verdictOf(dd)};
+  });
+  return best;
+}
 
-  scanBtn.disabled = true;
+/* ================= hosting ================= */
+async function hostSpecimen(){
+  let blob;
+  try{ blob = await new Promise(r=>$('#cropCanvas').toBlob(r,'image/jpeg',0.92)); }
+  catch(e){ log('host: crop failed','err'); renderChannels(); return; }
+  // primary: catbox (anonymous, no key). fallback: tmpfiles.
+  try{
+    const fd=new FormData();
+    fd.append('reqtype','fileupload'); fd.append('fileToUpload',blob,'specimen.jpg');
+    const res=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd});
+    const url=(await res.text()).trim();
+    if(res.ok && /^https?:\/\//.test(url)){ hostedOk(url,'catbox.moe'); return; }
+  }catch(e){}
+  try{
+    const fd=new FormData(); fd.append('file',blob,'specimen.jpg');
+    const res=await fetch('https://tmpfiles.org/api/v1/upload',{method:'POST',body:fd});
+    const j=await res.json();
+    const url=(j.data.url||'').replace('tmpfiles.org/','tmpfiles.org/dl/');
+    if(res.ok && /^https?:\/\/tmpfiles\.org\/dl\//.test(url)){ hostedOk(url,'tmpfiles.org (60-min link)'); return; }
+  }catch(e){}
+  log('host: both public hosts unreachable — engines can still be used manually (yandex.com/images → search by image)','err');
+  toast('Specimen host unreachable — manual upload mode');
+  renderChannels(); updateHostRow();
+}
+function hostedOk(url,via){
+  state.hosted=url;
+  log('host: specimen live → '+url+' ('+via+')','ok');
+  log('channels: '+ENGINES.length+' search engines armed — click LAUNCH to trace','ok');
+  renderChannels(); updateHostRow();
+}
 
-  status('uploadStatus', 'Waiting for photograph');
+/* ================= match panel & profiles ================= */
+function chipHTML(p){
+  return '<a class="chip" href="'+escapeHtml(p.url)+'" target="_blank" rel="noopener">'+escapeHtml(p.platform)+
+         '<i data-lucide="external-link"></i></a>';
+}
+function platSelect(sel){
+  return '<select>'+PLATFORMS.map(p=>'<option'+(p===sel?' selected':'')+'>'+p+'</option>').join('')+'</select>';
+}
+function renderMatchPanel(m){
+  const d=m.dossier;
+  $('#matchBody').innerHTML =
+    '<div class="mp-name">'+escapeHtml(d.name)+'</div>'+
+    '<div class="mp-verdict '+m.verdict.cls+'">Δ '+m.distance.toFixed(3)+' · '+m.verdict.label+' MATCH</div>'+
+    '<div class="mp-chips">'+
+      (d.profiles.length ? d.profiles.map(chipHTML).join('') : '<span class="mp-none">no profiles linked yet — add the accounts you confirm below</span>')+
+    '</div>'+
+    '<div class="mp-add">'+platSelect('instagram')+
+      '<input type="text" id="mpUrl" placeholder="https://instagram.com/username">'+
+      '<button class="btn solid" id="mpAdd">ADD LINK</button></div>';
+  $('#matchPanel').classList.remove('hidden');
+  $('#mpAdd').onclick=()=>{
+    const plat=$('#matchPanel select').value, url=$('#mpUrl').value.trim();
+    if(addProfile(d.id,plat,url)){ renderMatchPanel(m); $('#mpUrl').value=''; }
+  };
+  lucide.createIcons();
+}
+function addProfile(id,platform,url){
+  if(!url){ toast('Enter the profile URL first'); return false; }
+  if(!/^https?:\/\//i.test(url)) url='https://'+url;
+  try{ new URL(url); }catch(e){ toast('That URL does not look right'); return false; }
+  const d=dossiers.find(x=>x.id===id); if(!d) return false;
+  if(d.profiles.some(p=>p.url===url)){ toast('Already linked to this identity'); return false; }
+  d.profiles.push({platform,url});
+  saveDossiers(); renderDossiers();
+  log('dossier: linked '+platform+' → '+url,'ok');
+  toast('Profile added to identity');
+  return true;
+}
 
-  status('detectStatus', 'Standing by');
-
-  status('cropStatus', 'Awaiting image');
-
-  message('Ready for a new photograph.');
-
+/* ================= dossiers ================= */
+function renderDossiers(){
+  saveDossiers();
+  $('#dossierCount').textContent = dossiers.length+(dossiers.length===1?' IDENTITY':' IDENTITIES');
+  const list=$('#dossierList');
+  if(!dossiers.length){
+    list.innerHTML='<div class="empty">No identities filed yet — analyze a photo, then press “FILE AS NEW IDENTITY”.</div>';
+    return;
+  }
+  const best=(state.desc&&state.match)?state.match.dossier.id:null;
+  let rows;
+  if(state.desc){
+    rows=dossiers.slice().map(d=>{
+      const dd=dist(state.desc,d.desc);
+      return {d,dd,v:verdictOf(dd)};
+    }).sort((a,b)=>a.dd-b.dd);
+  }else rows=dossiers.map(d=>({d,dd:null,v:null}));
+  list.innerHTML='';
+  rows.forEach(({d,dd,v})=>{
+    const row=document.createElement('div');
+    row.className='d-row'+(d.id===best?' best':'');
+    row.innerHTML =
+      '<img class="d-thumb" src="'+d.thumb+'" alt="">'+
+      '<div class="d-main"><div class="d-top"><span class="d-name">'+escapeHtml(d.name)+'</span>'+
+        '<span class="d-sig">'+escapeHtml(d.sig)+'</span>'+
+        (dd!=null ? '<span class="d-dist '+(v?v.cls:'')+'">'+(v? 'Δ '+dd.toFixed(3)+' · '+v.label : 'Δ '+dd.toFixed(3)+' · NO MATCH')+'</span>' : '')+
+      '</div>'+
+      '<div class="d-chips">'+
+        (d.profiles.length? d.profiles.map(chipHTML).join('') : '')+
+        '<button class="d-add">+ LINK</button>'+
+      '</div>'+
+      '<div class="d-form hidden">'+platSelect()+
+        '<input type="text" class="d-url" placeholder="https://instagram.com/username">'+
+        '<button class="btn solid d-save" data-id="'+d.id+'">ADD</button></div>'+
+      '<div class="d-meta">filed '+new Date(d.added).toLocaleDateString()+' · '+d.profiles.length+' linked profile'+(d.profiles.length===1?'':'s')+'</div>'+
+      '</div>'+
+      '<button class="iconbtn d-del" data-id="'+d.id+'" title="remove identity"><i data-lucide="trash-2"></i></button>';
+    list.appendChild(row);
+  });
+  lucide.createIcons();
+}
+$('#dossierList').addEventListener('click',e=>{
+  const addBtn=e.target.closest('.d-add');
+  if(addBtn){ addBtn.closest('.d-row').querySelector('.d-form').classList.toggle('hidden'); return; }
+  const save=e.target.closest('.d-save');
+  if(save){
+    const row=save.closest('.d-row');
+    const plat=row.querySelector('select').value, url=row.querySelector('.d-url').value.trim();
+    if(addProfile(save.dataset.id,plat,url)){ row.querySelector('.d-url').value=''; row.querySelector('.d-form').classList.add('hidden'); }
+    return;
+  }
+  const del=e.target.closest('.d-del');
+  if(del){
+    const id=del.dataset.id, t=Date.now();
+    if(del.dataset.armed && t-del.dataset.armed<3500){
+      const d=dossiers.find(x=>x.id===id);
+      dossiers=dossiers.filter(x=>x.id!==id);
+      if(state.match && state.match.dossier.id===id){ state.match=null; $('#matchPanel').classList.add('hidden'); }
+      renderDossiers(); log('watchlist: identity removed — '+(d?d.name:'')); toast('Identity removed');
+    }else{
+      del.dataset.armed=t; del.classList.add('confirm'); del.textContent='SURE?';
+      setTimeout(()=>{ if(!del.isConnected) return; del.classList.remove('confirm');
+        del.dataset.armed=''; del.innerHTML='<i data-lucide="trash-2"></i>'; lucide.createIcons(); },3200);
+    }
+  }
 });
 
+/* ================= file identity ================= */
+$('#btnFileNew').onclick=()=>{
+  $('#fileRow').classList.add('hidden');
+  $('#nameForm').classList.remove('hidden');
+  $('#nameInput').focus();
+};
+$('#btnCancelName').onclick=()=>{ $('#nameForm').classList.add('hidden'); $('#fileRow').classList.remove('hidden'); };
+$('#btnSaveName').onclick=()=>{
+  const name=$('#nameInput').value.trim();
+  if(!name){ toast('Give the identity a name'); return; }
+  if(!state.desc){ toast('No specimen on file'); return; }
+  dossiers.push({
+    id: (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random()),
+    name, desc:state.desc, sig:state.sigId,
+    thumb:$('#cropCanvas').toDataURL('image/jpeg',0.72),
+    landmarks:state.landmarks, profiles:[], added:Date.now()
+  });
+  $('#nameForm').classList.add('hidden'); $('#nameInput').value='';
+  $('#fileRow').classList.remove('hidden'); $('#btnFileNew').disabled=true;
+  state.match=null; $('#matchPanel').classList.add('hidden');
+  renderDossiers();
+  log('watchlist: filed identity "'+name+'" → '+state.sigId,'ok');
+  toast('Identity filed — future photos will auto-match');
+};
+
+/* ================= input wiring ================= */
+const fileInput=$('#fileInput');
+$('#dropzone').onclick=()=>fileInput.click();
+$('#btnRetry').onclick=()=>fileInput.click();
+fileInput.onchange=()=>{ if(fileInput.files[0]) handleFile(fileInput.files[0]); fileInput.value=''; };
+const photoWrap=$('#photoWrap');
+['dragover','dragenter'].forEach(ev=>photoWrap.addEventListener(ev,e=>{ e.preventDefault(); photoWrap.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev=>photoWrap.addEventListener(ev,e=>{ e.preventDefault(); photoWrap.classList.remove('drag'); }));
+photoWrap.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) handleFile(f); });
+window.addEventListener('paste',e=>{
+  const items=(e.clipboardData||{}).items||[];
+  for(const it of items){
+    if(it.type && it.type.startsWith('image/')){ handleFile(it.getAsFile()); e.preventDefault(); return; }
+  }
+});
+$('#btnReset').onclick=()=>{
+  resetSpecimen();
+  $('#canvasWrap').classList.add('hidden');
+  $('#dropzone').classList.remove('hidden');
+  $('#fileMeta').textContent='';
+  log('console: reset — awaiting evidence');
+};
+$('#btnCopyUrl').onclick=async()=>{
+  if(!state.hosted){ toast('Nothing hosted yet'); return; }
+  try{ await navigator.clipboard.writeText(state.hosted); toast('Hosted specimen URL copied'); }
+  catch(e){ toast('Clipboard blocked — copy it from the URL line'); }
+};
+
+/* ================= boot ================= */
+log('boot: faceprint console rev 1.0 — local biometrics, web trace');
+log('nets: requesting models (detector / landmarks / recognition)…');
+state.modelPromise = loadModels();
+renderChannels(); updateHostRow(); renderDossiers();
+lucide.createIcons();
 </script>
-
 </body>
-
 </html>

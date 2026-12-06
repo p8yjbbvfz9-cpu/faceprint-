@@ -1,666 +1,1107 @@
 <!DOCTYPE html>
+
 <html lang="en">
+
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>FACEPRINT — upload a face, find the accounts</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>FACEPRINT</title>
+
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
+
 <style>
-*{margin:0;padding:0;box-sizing:border-box}
-:root{
---paper:#EFE8D9; --paper2:#F7F2E6; --ink:#1A160A; --red:#C22F1A;
---hair:rgba(26,22,10,.16); --hair2:rgba(26,22,10,.34);
---serif:'Instrument Serif',serif; --mono:'IBM Plex Mono',monospace;
+
+* {
+
+  box-sizing: border-box;
+
 }
-html{background:#D9D1BC}
-body{font-family:var(--mono);color:var(--ink);-webkit-font-smoothing:antialiased;padding:clamp(10px,2vw,26px);min-height:100vh}
-body::before{content:'';position:fixed;inset:0;z-index:60;pointer-events:none;opacity:.05;
-background:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160"><filter id="n"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2"/></filter><rect width="160" height="160" filter="url(%23n)" opacity="0.55"/></svg>')}
-::selection{background:var(--red);color:var(--paper)}
-button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
-a{color:inherit}
-.hidden{display:none!important}
-.frame{max-width:1260px;margin:0 auto;border:2px solid var(--ink);background:var(--paper)}
 
-/* ---------- top bar ---------- */
-.metabar{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1.5px solid var(--ink);padding:11px 18px;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;flex-wrap:wrap}
-.metabar .dot{display:inline-block;width:7px;height:7px;background:var(--red);margin-right:8px;animation:pulse 1.6s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
-.metabar .right{display:flex;align-items:center;gap:20px;opacity:.75;flex-wrap:wrap}
+:root {
 
-/* ---------- hero ---------- */
-.hero{display:grid;grid-template-columns:1fr 350px;gap:34px;padding:clamp(28px,4.5vw,54px) clamp(18px,3vw,44px) clamp(24px,3vw,38px);align-items:end;border-bottom:1.5px solid var(--ink)}
-h1{font-family:var(--serif);font-weight:400;font-size:clamp(46px,7vw,94px);line-height:.97;letter-spacing:-.015em}
-h1 em{color:var(--red)}
-.hero-side{display:flex;flex-direction:column;gap:14px;padding-bottom:8px}
-.hero-side p{font-size:11.5px;line-height:1.75;opacity:.8}
-.hero-side .tags{font-size:10px;letter-spacing:.12em;text-transform:uppercase;border-top:1px solid var(--hair2);padding-top:10px;opacity:.6;display:flex;flex-wrap:wrap;gap:6px 16px}
+  --paper: #EFE8D9;
 
-/* ---------- pipeline strip ---------- */
-.stages{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1.5px solid var(--ink)}
-.stage{display:flex;gap:12px;padding:14px 18px 16px;align-items:flex-start}
-.stage + .stage{border-left:1px solid var(--hair)}
-.st-mark{width:9px;height:9px;border:1.5px solid var(--ink);flex:none;margin-top:3px}
-.st-num{font-size:10px;color:var(--red);font-weight:600;margin-top:1px}
-.st-name{font-size:11.5px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
-.st-status{font-size:10px;opacity:.55;margin-top:3px;line-height:1.5}
-.stage.run .st-mark{border-color:var(--red);background:var(--red);animation:pulse 1s infinite}
-.stage.done .st-mark{background:var(--ink)}
-.stage.fail .st-mark{background:var(--red);border-color:var(--red)}
+  --ink: #1A160A;
 
-/* ---------- workspace ---------- */
-.workspace{display:grid;grid-template-columns:1.12fr .88fr;min-height:540px}
-.col-left{padding:0 clamp(16px,2.4vw,30px) 34px;border-right:1px solid var(--hair)}
-.col-right{padding:0 clamp(16px,2.4vw,30px) 34px;display:flex;flex-direction:column}
-.panel-head{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;padding:16px 0 12px;border-bottom:1px solid var(--hair2)}
-.link-btn{font-size:10px;letter-spacing:.12em;text-transform:uppercase;opacity:.6;border-bottom:1px solid transparent;padding:2px 0}
-.link-btn:hover{opacity:1;border-bottom-color:var(--ink)}
+  --red: #C22F1A;
 
-/* dropzone */
-.dz{margin-top:16px;border:2px dashed var(--hair2);min-height:380px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;cursor:pointer;transition:border-color .15s,background .15s;text-align:center;padding:30px}
-.dz:hover{border-color:var(--ink)}
-.dz.drag{border-color:var(--red);background:rgba(194,47,26,.05)}
-.dz svg{width:32px;height:32px;stroke:var(--ink);fill:none;stroke-width:1.6}
-.dz .fig{font-size:9.5px;letter-spacing:.2em;opacity:.45;text-transform:uppercase}
-.dz .t1{font-family:var(--serif);font-size:27px;font-style:italic;line-height:1.1}
-.dz .t2{font-size:10.5px;opacity:.6;letter-spacing:.05em;line-height:1.9;max-width:360px}
-
-/* preview */
-.imgwrap{position:relative;margin-top:16px;border:1.5px solid var(--ink);background:#0e0c06}
-.imgwrap img{display:block;width:100%;height:auto}
-.imgwrap canvas{position:absolute;inset:0;width:100%;height:100%}
-#scanline{position:absolute;left:0;right:0;top:0;height:2px;background:var(--red);opacity:0;pointer-events:none;z-index:2}
-.imgwrap.scanning #scanline{opacity:1;animation:sweep 1.25s linear infinite}
-@keyframes sweep{0%{top:0}100%{top:calc(100% - 2px)}}
-.corner{position:absolute;width:14px;height:14px;border:2px solid var(--paper);z-index:3;pointer-events:none}
-.corner.c1{top:6px;left:6px;border-right:none;border-bottom:none}
-.corner.c2{top:6px;right:6px;border-left:none;border-bottom:none}
-.corner.c3{bottom:6px;left:6px;border-right:none;border-top:none}
-.corner.c4{bottom:6px;right:6px;border-left:none;border-top:none}
-.meta-line{display:flex;justify-content:space-between;gap:10px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;opacity:.6;margin-top:10px;flex-wrap:wrap;line-height:1.7}
-
-/* exhibit */
-.exhibit-empty{margin-top:16px;border:1px dashed var(--hair2);min-height:230px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;opacity:.5;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;text-align:center;padding:20px;line-height:1.9}
-.exhibit{position:relative;background:var(--paper2);padding:12px 12px 14px;margin:18px 8px 22px 0;box-shadow:7px 8px 0 rgba(26,22,10,.14);transform:rotate(-1.6deg);width:min(300px,100%)}
-.exhibit.pop{animation:pop .55s cubic-bezier(.18,1.35,.4,1)}
-@keyframes pop{from{transform:rotate(-9deg) scale(.72);opacity:0}}
-.exhibit img{display:block;width:100%;border:1px solid var(--hair2)}
-.ex-cap{font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;margin-top:10px}
-.stamp{position:absolute;top:-13px;right:-13px;color:var(--red);border:2.5px solid var(--red);outline:1.5px solid var(--red);outline-offset:2px;padding:4px 10px;font-size:11px;font-weight:600;letter-spacing:.22em;transform:rotate(7deg);text-transform:uppercase;background:rgba(239,232,217,.7);animation:stampin .4s .3s cubic-bezier(.3,1.6,.5,1) backwards}
-@keyframes stampin{from{transform:rotate(7deg) scale(1.9);opacity:0}}
-
-/* host block */
-.host-block{border:1px solid var(--hair2);padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
-.host-label{font-size:9.5px;letter-spacing:.14em;opacity:.6;flex-basis:100%;text-transform:uppercase}
-.host-block code{font-size:10.5px;word-break:break-all;flex:1;opacity:.85;min-width:0}
-.mini-btn{border:1px solid var(--ink);font-size:9.5px;letter-spacing:.1em;padding:5px 10px;text-transform:uppercase;font-weight:600;display:inline-flex;align-items:center;gap:6px;transition:.12s}
-.mini-btn:hover{background:var(--ink);color:var(--paper)}
-.mini-btn.retry{border-color:var(--red);color:var(--red)}
-.mini-btn.retry:hover{background:var(--red);color:var(--paper)}
-.mini-btn svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2}
-
-/* engines */
-.eng-group{font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;opacity:.5;padding:16px 0 2px}
-.engine{display:grid;grid-template-columns:30px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--hair)}
-.idx{font-size:10px;color:var(--red);font-weight:600}
-.eng-name{font-family:var(--serif);font-size:20px;margin-right:10px;line-height:1}
-.eng-dom{font-size:9.5px;opacity:.5;letter-spacing:.05em}
-.eng-note{font-size:10px;opacity:.55;margin-top:4px;line-height:1.55}
-.eng-open{border:1px solid var(--ink);font-size:10px;font-weight:600;letter-spacing:.12em;padding:8px 12px;display:flex;align-items:center;gap:7px;text-transform:uppercase;transition:.12s;white-space:nowrap}
-.eng-open:hover{background:var(--ink);color:var(--paper)}
-.eng-open.off{opacity:.35}
-.eng-open.off:hover{background:none;color:var(--ink)}
-.eng-open.visited{border-color:var(--red);color:var(--red)}
-.eng-open.visited:hover{background:var(--red);color:var(--paper)}
-.eng-open svg{width:11px;height:11px;stroke:currentColor;fill:none;stroke-width:2.4}
-
-/* sweep */
-.sweep-row{margin-top:20px;padding-top:18px;border-top:1px solid var(--hair2);display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.btn-primary{background:var(--red);border:1.5px solid var(--red);color:var(--paper);font-weight:600;letter-spacing:.14em;font-size:11px;padding:13px 22px;text-transform:uppercase;display:inline-flex;gap:10px;align-items:center;transition:.15s}
-.btn-primary:hover:not(:disabled){background:var(--ink);border-color:var(--ink)}
-.btn-primary:disabled{opacity:.35;cursor:default}
-.sweep-note{font-size:9.5px;opacity:.5;letter-spacing:.05em;line-height:1.6}
-
-/* footer */
-footer{border-top:1.5px solid var(--ink);display:grid;grid-template-columns:1.2fr .8fr;gap:40px;padding:26px clamp(18px,3vw,44px) 36px}
-footer h4{font-size:10px;letter-spacing:.16em;text-transform:uppercase;margin-bottom:12px;opacity:.55}
-footer p{font-size:11px;line-height:1.85;opacity:.8;margin-bottom:12px}
-footer a{color:var(--red);text-decoration:none;border-bottom:1px solid rgba(194,47,26,.4)}
-footer a:hover{border-bottom-color:var(--red)}
-.deploy{border:1px solid var(--hair2);padding:16px 18px;font-size:10.5px;line-height:2.05;height:fit-content}
-.deploy .n{color:var(--red);font-weight:600;margin-right:9px}
-.deploy b{font-weight:600;background:rgba(26,22,10,.06);padding:1px 5px}
-
-/* toasts */
-#toasts{position:fixed;left:22px;bottom:22px;z-index:100;display:flex;flex-direction:column;gap:8px;max-width:min(430px,80vw)}
-.toast{background:var(--ink);color:var(--paper);border-left:4px solid var(--red);font-size:11px;letter-spacing:.03em;padding:12px 16px;line-height:1.6;animation:tin .3s cubic-bezier(.2,1,.4,1)}
-.toast.out{animation:tout .3s forwards}
-@keyframes tin{from{transform:translateY(14px);opacity:0}}
-@keyframes tout{to{transform:translateY(8px);opacity:0}}
-
-@media(max-width:960px){
-.hero{grid-template-columns:1fr;gap:22px}
-.workspace{grid-template-columns:1fr}
-.col-left{border-right:none;border-bottom:1px solid var(--hair)}
-footer{grid-template-columns:1fr;gap:24px}
 }
-@media(max-width:600px){
-.stages{grid-template-columns:1fr 1fr}
-.stage + .stage{border-left:none}
-.stage:nth-child(even){border-left:1px solid var(--hair)}
-.stage:nth-child(n+3){border-top:1px solid var(--hair)}
-.eng-dom{display:none}
+
+body {
+
+  margin: 0;
+
+  padding: 16px;
+
+  background: #D9D1BC;
+
+  color: var(--ink);
+
+  font-family: 'IBM Plex Mono', monospace;
+
 }
+
+.frame {
+
+  max-width: 1260px;
+
+  margin: auto;
+
+  background: var(--paper);
+
+  border: 2px solid var(--ink);
+
+}
+
+header {
+
+  padding: 16px;
+
+  border-bottom: 2px solid var(--ink);
+
+  font-size: 12px;
+
+  letter-spacing: 2px;
+
+}
+
+.hero {
+
+  padding: 30px;
+
+  border-bottom: 2px solid var(--ink);
+
+}
+
+h1 {
+
+  font-family: 'Instrument Serif', Georgia, serif;
+
+  font-size: clamp(45px, 7vw, 90px);
+
+  font-weight: normal;
+
+  line-height: 1;
+
+  margin: 0;
+
+}
+
+h1 em {
+
+  color: var(--red);
+
+}
+
+.hero p {
+
+  font-size: 12px;
+
+  line-height: 1.8;
+
+}
+
+.stages {
+
+  display: grid;
+
+  grid-template-columns: repeat(3, 1fr);
+
+  border-bottom: 2px solid var(--ink);
+
+}
+
+.stage {
+
+  padding: 16px;
+
+  border-right: 1px solid #aaa;
+
+  font-size: 12px;
+
+}
+
+.stage:last-child {
+
+  border-right: 0;
+
+}
+
+.stage strong {
+
+  color: var(--red);
+
+}
+
+.status {
+
+  margin-top: 8px;
+
+  font-size: 10px;
+
+}
+
+.workspace {
+
+  display: grid;
+
+  grid-template-columns: 1fr 1fr;
+
+}
+
+.panel {
+
+  padding: 24px;
+
+  min-width: 0;
+
+}
+
+.panel + .panel {
+
+  border-left: 1px solid #aaa;
+
+}
+
+.panel-head {
+
+  padding-bottom: 12px;
+
+  border-bottom: 1px solid var(--ink);
+
+  font-size: 12px;
+
+  letter-spacing: 1px;
+
+}
+
+.dropzone {
+
+  border: 2px dashed #928A79;
+
+  padding: 40px 15px;
+
+  margin-top: 20px;
+
+  text-align: center;
+
+}
+
+.dropzone.drag {
+
+  border-color: var(--red);
+
+  background: #E5D5C4;
+
+}
+
+.dropzone h2 {
+
+  font-family: 'Instrument Serif', Georgia, serif;
+
+  font-size: 30px;
+
+  font-weight: normal;
+
+}
+
+input[type="file"] {
+
+  display: block;
+
+  max-width: 100%;
+
+  margin: 20px auto;
+
+  font: inherit;
+
+  font-size: 12px;
+
+}
+
+button, .download {
+
+  display: inline-block;
+
+  background: var(--red);
+
+  color: var(--paper);
+
+  border: 0;
+
+  padding: 13px 20px;
+
+  font: inherit;
+
+  font-size: 12px;
+
+  cursor: pointer;
+
+  text-decoration: none;
+
+  margin-top: 15px;
+
+}
+
+button:disabled {
+
+  opacity: .4;
+
+  cursor: default;
+
+}
+
+.imgwrap {
+
+  position: relative;
+
+  margin-top: 20px;
+
+  background: #1A160A;
+
+}
+
+.imgwrap img {
+
+  display: block;
+
+  width: 100%;
+
+  height: auto;
+
+}
+
+canvas {
+
+  position: absolute;
+
+  inset: 0;
+
+  width: 100%;
+
+  height: 100%;
+
+  pointer-events: none;
+
+}
+
+.scanline {
+
+  display: none;
+
+  position: absolute;
+
+  width: 100%;
+
+  height: 3px;
+
+  background: var(--red);
+
+  box-shadow: 0 0 15px var(--red);
+
+  pointer-events: none;
+
+}
+
+.scanning .scanline {
+
+  display: block;
+
+  animation: scan 1.5s linear infinite;
+
+}
+
+@keyframes scan {
+
+  from { top: 0; }
+
+  to { top: calc(100% - 3px); }
+
+}
+
+.exhibit {
+
+  margin: 25px auto;
+
+  max-width: 300px;
+
+  padding: 12px;
+
+  background: #F7F2E6;
+
+  box-shadow: 7px 8px 0 #0002;
+
+  transform: rotate(-1.5deg);
+
+}
+
+.exhibit img {
+
+  display: block;
+
+  width: 100%;
+
+}
+
+.exhibit p {
+
+  font-size: 10px;
+
+  letter-spacing: 1px;
+
+}
+
+#message {
+
+  font-size: 12px;
+
+  line-height: 1.7;
+
+  margin-top: 20px;
+
+  overflow-wrap: anywhere;
+
+}
+
+[hidden] {
+
+  display: none !important;
+
+}
+
+footer {
+
+  border-top: 2px solid var(--ink);
+
+  padding: 24px;
+
+  font-size: 11px;
+
+  line-height: 1.8;
+
+}
+
+@media(max-width: 800px) {
+
+  .workspace {
+
+    grid-template-columns: 1fr;
+
+  }
+
+  .panel + .panel {
+
+    border-left: 0;
+
+    border-top: 1px solid #aaa;
+
+  }
+
+  .stage {
+
+    padding: 10px;
+
+  }
+
+}
+
 </style>
+
 </head>
+
 <body>
+
 <div class="frame">
 
-<header class="metabar">
-<span>Faceprint — open identity console</span>
-<span class="right">
-<span><span class="dot"></span>system ready</span>
-<span>100% client-side</span>
-<span>no API keys</span>
-<span>free on GitHub Pages</span>
-</span>
+<header>
+
+FACEPRINT / LOCAL IMAGE CONSOLE
+
 </header>
 
 <section class="hero">
-<h1>One photo of a face.<br><em>Every account behind it.</em></h1>
-<div class="hero-side">
-<p>Drop in any photograph. FACEPRINT isolates the face, publishes an anonymous crop, and fires it at the internet’s reverse-image engines — then hands you the dedicated face-search services. The method investigators use, condensed into one page that runs entirely in your browser.</p>
-<div class="tags">
-<span>drag & drop</span><span>clipboard paste</span><span>face detection</span><span>zero cost</span>
-</div>
-</div>
+
+<h1>One photograph.<br>
+
+<em>Every detail.</em></h1>
+
+<p>
+
+Select a photograph to detect and isolate faces.
+
+All photograph processing takes place locally
+
+inside your browser.
+
+</p>
+
 </section>
 
 <section class="stages">
-<div class="stage"><span class="st-mark"></span><span class="st-num">01</span><div><div class="st-name">Upload</div><div class="st-status">waiting for photograph</div></div></div>
-<div class="stage"><span class="st-mark"></span><span class="st-num">02</span><div><div class="st-name">Detect</div><div class="st-status">neural net standing by</div></div></div>
-<div class="stage"><span class="st-mark"></span><span class="st-num">03</span><div><div class="st-name">Host</div><div class="st-status">no file hosted</div></div></div>
-<div class="stage"><span class="st-mark"></span><span class="st-num">04</span><div><div class="st-name">Search</div><div class="st-status">engines cold</div></div></div>
+
+<div class="stage">
+
+<strong>01</strong> UPLOAD
+
+<div class="status" id="uploadStatus">
+
+Waiting for photograph
+
+</div>
+
+</div>
+
+<div class="stage">
+
+<strong>02</strong> DETECT
+
+<div class="status" id="detectStatus">
+
+Standing by
+
+</div>
+
+</div>
+
+<div class="stage">
+
+<strong>03</strong> CROP
+
+<div class="status" id="cropStatus">
+
+Awaiting image
+
+</div>
+
+</div>
+
 </section>
 
 <section class="workspace">
 
-<!-- LEFT: subject photograph -->
-<div class="col-left">
-  <div class="panel-head">
-    <span>Subject photograph</span>
-    <button class="link-btn" id="resetBtn">New search</button>
-  </div>
+<div class="panel">
 
-  <div class="dz" id="dz">
-    <span class="fig">Fig. 01 — input</span>
-    <svg viewBox="0 0 24 24"><path d="M12 16V4m0 0l-4 4m4-4l4 4"/><path d="M4 16v3a1 1 0 001 1h14a1 1 0 001-1v-3"/></svg>
-    <div class="t1">Drop a photograph here</div>
-    <div class="t2">click to browse · or paste from clipboard (Ctrl / ⌘ + V)<br>JPG · PNG · WebP — processed locally, never stored</div>
-    <input type="file" id="fileInput" accept="image/*" class="hidden">
-  </div>
+<div class="panel-head">
 
-  <div class="imgwrap hidden" id="imgwrap">
-    <img id="previewImg" alt="subject photograph">
-    <canvas id="overlay"></canvas>
-    <div id="scanline"></div>
-    <span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
-  </div>
+SUBJECT PHOTOGRAPH
 
-  <div class="meta-line hidden" id="metaLine">
-    <span id="metaL"></span>
-    <span id="metaR"></span>
-  </div>
 </div>
 
-<!-- RIGHT: exhibit + engines -->
-<div class="col-right">
-  <div class="panel-head"><span>Exhibit — face crop</span></div>
+<div class="dropzone" id="dropzone">
 
-  <div class="exhibit-empty" id="exhibitEmpty">Awaiting subject<br>the isolated face will appear here</div>
+<h2>Select a photograph</h2>
 
-  <div class="exhibit hidden" id="exhibit">
-    <img id="cropImg" alt="subject face crop">
-    <div class="ex-cap">Exhibit A — subject face crop</div>
-    <div class="stamp">Subject</div>
-  </div>
+<input type="file"
 
-  <div class="host-block hidden" id="hostBlock">
-    <div class="host-label">Anonymous hosted copy (needed by the engines)</div>
-    <code id="urlText">—</code>
-    <button class="mini-btn" id="copyBtn">
-      <svg viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="1"/><path d="M5 15V4a1 1 0 011-1h10"/></svg>Copy
-    </button>
-    <button class="mini-btn retry hidden" id="retryBtn">Retry hosting</button>
-  </div>
+       id="fileInput"
 
-  <div class="panel-head"><span>Search engines</span></div>
-  <div id="engines"></div>
+       accept="image/*">
 
-  <div class="sweep-row">
-    <button class="btn-primary" id="sweepBtn" disabled>Run full sweep
-      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>
-    </button>
-    <span class="sweep-note">fires every automatic engine at once —<br>your browser may ask to allow pop-ups</span>
-  </div>
+<p style="font-size:11px">
+
+Photo library, camera, files,
+
+drag and drop or clipboard paste.
+
+</p>
+
+</div>
+
+<div class="imgwrap" id="imgwrap" hidden>
+
+<img id="preview" alt="Selected photograph">
+
+<canvas id="overlay"></canvas>
+
+<div class="scanline"></div>
+
+</div>
+
+<button id="scanBtn" disabled>
+
+SCAN PHOTOGRAPH
+
+</button>
+
+<button id="resetBtn">
+
+NEW PHOTOGRAPH
+
+</button>
+
+<div id="message" role="status">
+
+Ready to load a photograph.
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<div class="panel-head">
+
+EXHIBIT / FACE CROP
+
+</div>
+
+<p id="empty" style="font-size:12px">
+
+Awaiting photograph.
+
+</p>
+
+<div class="exhibit" id="exhibit" hidden>
+
+<img id="crop" alt="Detected face crop">
+
+<p>EXHIBIT A / LOCAL FACE CROP</p>
+
+</div>
+
+<a id="download"
+
+   class="download"
+
+   download="faceprint-crop.jpg"
+
+   hidden>
+
+SAVE FACE CROP
+
+</a>
+
 </div>
 
 </section>
 
 <footer>
-<div>
-<h4>Note on method</h4>
-<p>Free reverse-image engines match whole pictures, not faces — FACEPRINT maximises their hit-rate by cropping just the face before searching. For true face recognition across social networks, dedicated engines go much deeper: the last two rows take you to <a href="https://pimeyes.com" target="_blank" rel="noopener">PimEyes</a> and <a href="https://facecheck.id" target="_blank" rel="noopener">Facecheck.id</a>, where you can upload the same crop manually (both show limited results free, full results paid).</p>
-<p>Photographs never touch this website’s owner: detection is local, and the hosted crop is anonymous and temporary. Use responsibly — only search faces you have a right to investigate.</p>
-</div>
-<div>
-<h4>Deploy on GitHub Pages</h4>
-<div class="deploy">
-<div><span class="n">01</span>Save this page as <b>index.html</b></div>
-<div><span class="n">02</span>Create a public GitHub repository, upload the file</div>
-<div><span class="n">03</span>Settings → Pages → Deploy from branch → <b>main / (root)</b></div>
-<div><span class="n">04</span>Live at <b>https://&lt;you&gt;.github.io/&lt;repo&gt;/</b> — free HTTPS, no server, no keys</div>
-</div>
-</div>
-</footer>
-</div>
 
-<div id="toasts"></div>
+FACEPRINT / Local image processing.<br>
+
+Photographs are not automatically uploaded
+
+to external hosting services.
+
+</footer>
+
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+
 <script>
-/* ================= data ================= */
-const ARROW = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M7 17L17 7M9 7h8v8"/></svg>';
-const AUTO = [
-{name:'Google Lens', dom:'lens.google.com', note:'best all-round — strong on social media profiles', auto:true,
-url:u=>https://lens.google.com/uploadbyurl?url=${encodeURIComponent(u)}`},
-{name:'Yandex Images', dom:'yandex.com', note:'excellent for VK and Eastern European networks', auto:true,
-url:u=>https://yandex.com/images/search?rpt=imageview&url=${encodeURIComponent(u)}`},
-{name:'Bing Visual Search', dom:'bing.com', note:'broad coverage, good with profile photos', auto:true,
-url:u=>https://www.bing.com/images/search?view=detailv2&iss=sbi&form=SBIVSP&sbisrc=UrlPaste&q=imgurl:${encodeURIComponent(u)}`},
-{name:'TinEye', dom:'tineye.com', note:'oldest reverse-image index — exact matches', auto:true,
-url:u=>https://tineye.com/search?url=${encodeURIComponent(u)}`},
-];
-const MANUAL = [
-{name:'PimEyes', dom:'pimeyes.com', note:'face-only engine — upload the crop for blurred free matches', auto:false,
-url:()=> 'https://pimeyes.com'},
-{name:'Facecheck.id', dom:'facecheck.id', note:'dedicated face search across 500M+ social profiles', auto:false,
-url:()=> 'https://facecheck.id'},
-];
-const ALL = [...AUTO, ...MANUAL];
 
-const WEIGHT_URIS = [
-'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights',
-'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights'
-];
+const $ = id => document.getElementById(id);
 
-/* safety limits */
-const MAX_BYTES = 15 * 1024 * 1024;   /* 15 MB file size */
-const MAX_CROP = 1000;                 /* crop is capped at 1000 px on its longest side */
-const MAX_MP   = 30e6;                 /* ~30 megapixels input limit */
+const input = $('fileInput');
 
-/* ================= dom ================= */
-const $= id => document.getElementById(id);
-const dz=$('dz'), fileInput=$('fileInput'), imgwrap=$('imgwrap'), previewImg=$('previewImg'),
-      overlay=$('overlay'), metaLine=$('metaLine'), metaL=$('metaL'), metaR=$('metaR'),
-      exhibitEmpty=$('exhibitEmpty'), exhibit=$('exhibit'), cropImg=$('cropImg'),
-hostBlock=$('hostBlock'), urlText=$('urlText'), copyBtn=$('copyBtn'), retryBtn=$('retryBtn'),
-enginesEl=$('engines'), sweepBtn=$('sweepBtn'), toasts=$('toasts'), resetBtn=$('resetBtn');
-const stages=[...document.querySelectorAll('.stage')];
-const DEFAULTS=['waiting for photograph','neural net standing by','no file hosted','engines cold'];
+const preview = $('preview');
 
-const state={url:null, blob:null, cropData:null, dets:null, pi:0};
-let modelPromise=null;
+const overlay = $('overlay');
 
-/* run token: incremented whenever a new run starts or a reset happens,
-   so stale async continuations can detect they are no longer current */
-let runId=0;
+const wrap = $('imgwrap');
 
-/* ================= ui helpers ================= */
-function setStage(i,s,note){
-const el=stages[i-1];
-el.classList.remove('run','done','fail');
-const st=el.querySelector('.st-status');
-if(s==='run'){el.classList.add('run');st.textContent=note||'working…';}
-else if(s==='done'){el.classList.add('done');st.textContent=note||'complete';}
-else if(s==='fail'){el.classList.add('fail');st.textContent=note||'failed';}
-else st.textContent=note||DEFAULTS[i-1];
-}
-function resetStages(){stages.forEach((_,i)=>setStage(i+1,'idle'));}
+const dropzone = $('dropzone');
 
-function toast(msg){
-const t=document.createElement('div');t.className='toast';t.textContent=msg;
-toasts.appendChild(t);
-setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),320);},4200);
+const scanBtn = $('scanBtn');
+
+let imageURL = null;
+
+let modelPromise = null;
+
+let runId = 0;
+
+let detections = [];
+
+function message(text) {
+
+  $('message').textContent = text;
+
 }
 
-/* ================= engines ================= */
-let engineBtns=[];
-function buildEngines(){
-let h='<div class="eng-group">Reverse-image engines — automatic</div>';
-ALL.forEach((e,i)=>{
-if(i===AUTO.length) h+='<div class="eng-group">Dedicated face engines — upload crop manually</div>';
-h+=<div class="engine"> <span class="idx">${String(i+1).padStart(2,'0')}</span> <div class="eng-info"> <div><span class="eng-name">${e.name}</span><span class="eng-dom">${e.dom}</span></div> <div class="eng-note">${e.note}</div> </div> <button class="eng-open off" data-i="${i}"><span class="lbl">Open</span>${ARROW}</button> </div>;
-});
-enginesEl.innerHTML=h;
-engineBtns=[...enginesEl.querySelectorAll('.eng-open')];
-}
-buildEngines();
+function status(id, text) {
 
-function refreshEngines(){
-ALL.forEach((e,i)=>{
-const ok = e.auto ? !!state.url : !!state.cropData;
-engineBtns[i].classList.toggle('off',!ok);
-});
-sweepBtn.disabled=!state.url;
+  $(id).textContent = text;
+
 }
 
-/* open a window with noopener semantics while still getting a usable
-   return value — 'noopener' in the features string makes window.open
-   return null even on success, which broke blocked-pop-up detection */
-function openTab(url){
-const w=window.open(url,'_blank');
-if(w){ try{ w.opener=null; }catch(e){} }
-return w;
+function clearCrop() {
+
+  $('exhibit').hidden = true;
+
+  $('download').hidden = true;
+
+  $('empty').hidden = false;
+
+  $('crop').removeAttribute('src');
+
+  $('download').removeAttribute('href');
+
+  detections = [];
+
+  overlay.getContext('2d').clearRect(
+
+    0, 0, overlay.width, overlay.height
+
+  );
+
 }
 
-enginesEl.addEventListener('click',ev=>{
-const btn=ev.target.closest('.eng-open'); if(!btn) return;
-const e=ALL[+btn.dataset.i];
-const ok = e.auto ? !!state.url : !!state.cropData;
-if(!ok){toast(e.auto?'Waiting for the anonymous copy to be hosted…':'Load a photograph first.');return;}
-const w=openTab(e.url(state.url));
-if(!w){toast('Pop-up blocked — please allow pop-ups for this site, then try again.');return;}
-btn.classList.add('visited'); btn.querySelector('.lbl').textContent='Opened';
-setStage(4,'done','sweep in progress');
-});
+async function loadModels() {
 
-sweepBtn.addEventListener('click',()=>{
-if(!state.url) return;
-let opened=0, blocked=0, reported=false;
-const total=AUTO.length;
-const finish=()=>{
-  if(reported) return; reported=true;
-  if(blocked>0){
-    toast(Sweep opened ${opened}/${total}. ${blocked} were blocked — allow pop-ups for this site and re-run.);
-  }else{
-    toast('Full sweep launched — check your open tabs.');
+  if (modelPromise) return modelPromise;
+
+  modelPromise = (async () => {
+
+    if (typeof faceapi === 'undefined') {
+
+      throw new Error('Face detection library unavailable');
+
+    }
+
+    const sources = [
+
+      'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights',
+
+      'https://raw.githubusercontent.com/justadudewhohacks/face-api.js/master/weights'
+
+    ];
+
+    for (const source of sources) {
+
+      try {
+
+        await faceapi.nets.tinyFaceDetector
+
+          .loadFromUri(source);
+
+        return;
+
+      } catch (error) {
+
+        console.warn(error);
+
+      }
+
+    }
+
+    throw new Error('Unable to download detection model');
+
+  })().catch(error => {
+
+    modelPromise = null;
+
+    throw error;
+
+  });
+
+  return modelPromise;
+
+}
+
+async function handleFile(file) {
+
+  if (!file) return;
+
+  if (file.type && !file.type.startsWith('image/')) {
+
+    message('Please select an image file.');
+
+    return;
+
   }
-};
-AUTO.forEach((e,i)=>setTimeout(()=>{
-  const w=openTab(e.url(state.url));
-  if(w){ opened++; const b=engineBtns[i]; b.classList.add('visited'); b.querySelector('.lbl').textContent='Opened'; }
-  else blocked++;
-  if(opened+blocked===total) finish();
-},i*90));
-setStage(4,'done','full sweep running');
+
+  if (file.size > 15 * 1024 * 1024) {
+
+    message('Please select an image smaller than 15 MB.');
+
+    return;
+
+  }
+
+  const currentRun = ++runId;
+
+  clearCrop();
+
+  wrap.classList.remove('scanning');
+
+  scanBtn.disabled = true;
+
+  status('uploadStatus', 'Loading photograph');
+
+  status('detectStatus', 'Standing by');
+
+  status('cropStatus', 'Awaiting scan');
+
+  if (imageURL) {
+
+    URL.revokeObjectURL(imageURL);
+
+  }
+
+  imageURL = URL.createObjectURL(file);
+
+  preview.onload = () => {
+
+    if (currentRun !== runId) return;
+
+    if (preview.naturalWidth *
+
+        preview.naturalHeight > 30000000) {
+
+      wrap.hidden = true;
+
+      status('uploadStatus', 'Image too large');
+
+      message('Please use a lower resolution image.');
+
+      return;
+
+    }
+
+    wrap.hidden = false;
+
+    scanBtn.disabled = false;
+
+    status('uploadStatus', 'Photograph loaded');
+
+    message(
+
+      'Image loaded: ' +
+
+      preview.naturalWidth + ' × ' +
+
+      preview.naturalHeight +
+
+      ' pixels. Press Scan Photograph.'
+
+    );
+
+  };
+
+  preview.onerror = () => {
+
+    if (currentRun !== runId) return;
+
+    wrap.hidden = true;
+
+    status('uploadStatus', 'Unable to decode');
+
+    message('Try a JPG, PNG or WebP photograph.');
+
+  };
+
+  preview.src = imageURL;
+
+}
+
+function drawDetections() {
+
+  if (!detections.length || wrap.hidden) return;
+
+  overlay.width = preview.naturalWidth;
+
+  overlay.height = preview.naturalHeight;
+
+  const ctx = overlay.getContext('2d');
+
+  ctx.clearRect(
+
+    0, 0, overlay.width, overlay.height
+
+  );
+
+  ctx.strokeStyle = '#C22F1A';
+
+  ctx.lineWidth = Math.max(
+
+    3, overlay.width / 250
+
+  );
+
+  detections.forEach(detection => {
+
+    const b = detection.box;
+
+    ctx.strokeRect(b.x, b.y, b.width, b.height);
+
+  });
+
+}
+
+function createCrop(box) {
+
+  const canvas = document.createElement('canvas');
+
+  const x = Math.max(
+
+    0, box.x - box.width * .25
+
+  );
+
+  const y = Math.max(
+
+    0, box.y - box.height * .35
+
+  );
+
+  const width = Math.min(
+
+    preview.naturalWidth - x,
+
+    box.width * 1.5
+
+  );
+
+  const height = Math.min(
+
+    preview.naturalHeight - y,
+
+    box.height * 1.7
+
+  );
+
+  const scale = Math.min(
+
+    1, 1000 / Math.max(width, height)
+
+  );
+
+  canvas.width = Math.max(
+
+    1, Math.round(width * scale)
+
+  );
+
+  canvas.height = Math.max(
+
+    1, Math.round(height * scale)
+
+  );
+
+  canvas.getContext('2d').drawImage(
+
+    preview,
+
+    x, y, width, height,
+
+    0, 0, canvas.width, canvas.height
+
+  );
+
+  const data = canvas.toDataURL(
+
+    'image/jpeg', .92
+
+  );
+
+  $('crop').src = data;
+
+  $('download').href = data;
+
+  $('exhibit').hidden = false;
+
+  $('download').hidden = false;
+
+  $('empty').hidden = true;
+
+  status('cropStatus', 'Crop ready');
+
+}
+
+async function scan() {
+
+  if (!preview.naturalWidth) return;
+
+  const currentRun = ++runId;
+
+  clearCrop();
+
+  scanBtn.disabled = true;
+
+  wrap.classList.add('scanning');
+
+  status('detectStatus', 'Loading model');
+
+  message('Preparing face detection...');
+
+  try {
+
+    await loadModels();
+
+    if (currentRun !== runId) return;
+
+    status('detectStatus', 'Scanning');
+
+    const results = await faceapi.detectAllFaces(
+
+      preview,
+
+      new faceapi.TinyFaceDetectorOptions({
+
+        inputSize: 416,
+
+        scoreThreshold: 0.4
+
+      })
+
+    );
+
+    if (currentRun !== runId) return;
+
+    detections = results;
+
+    if (!results.length) {
+
+      status('detectStatus', 'No face detected');
+
+      message('Try a clearer photograph.');
+
+      return;
+
+    }
+
+    drawDetections();
+
+    const largest = results.reduce((a, b) => {
+
+      return a.box.width * a.box.height >
+
+             b.box.width * b.box.height ? a : b;
+
+    });
+
+    createCrop(largest.box);
+
+    status(
+
+      'detectStatus',
+
+      results.length + ' face(s) detected'
+
+    );
+
+    message('Scan complete. Face crop ready to save.');
+
+  } catch (error) {
+
+    if (currentRun !== runId) return;
+
+    status('detectStatus', 'Detection unavailable');
+
+    message(error.message + '. Please try again.');
+
+  } finally {
+
+    if (currentRun === runId) {
+
+      wrap.classList.remove('scanning');
+
+      scanBtn.disabled = false;
+
+    }
+
+  }
+
+}
+
+input.addEventListener('change', () => {
+
+  handleFile(input.files[0]);
+
+  input.value = '';
+
 });
 
-/* ================= face detection ================= */
-async function loadModels(){
-if(!modelPromise){
-modelPromise=(async()=>{
-for(const uri of WEIGHT_URIS){
-try{ await faceapi.nets.tinyFaceDetector.loadFromUri(uri); return; }
-catch(err){ console.warn('weights failed:',uri); }
-}
-throw new Error('model weights unreachable');
-})().catch(e=>{modelPromise=null;throw e;});
-}
-return modelPromise;
-}
+scanBtn.addEventListener('click', scan);
 
-function bracket(ctx,x,y,w,h,primary){
-ctx.strokeStyle = primary ? '#C22F1A' : 'rgba(26,22,10,.55)';
-ctx.lineWidth  = primary ? 3 : 2;
-if(!primary) ctx.setLineDash([5,4]); else ctx.setLineDash([]);
-const L=Math.min(22,w/3,h/3);
-ctx.beginPath();
-ctx.moveTo(x,y+L);ctx.lineTo(x,y);ctx.lineTo(x+L,y);
-ctx.moveTo(x+w-L,y);ctx.lineTo(x+w,y);ctx.lineTo(x+w,y+L);
-ctx.moveTo(x+w,y+h-L);ctx.lineTo(x+w,y+h);ctx.lineTo(x+w-L,y+h);
-ctx.moveTo(x+L,y+h);ctx.lineTo(x,y+h);ctx.lineTo(x,y+h-L);
-ctx.stroke();
-if(primary){
-ctx.setLineDash([]);ctx.fillStyle='#C22F1A';
-ctx.font='600 10px "IBM Plex Mono", monospace';
-ctx.fillText('SUBJECT',x+1,Math.max(11,y-7));
-}
-}
+dropzone.addEventListener('dragover', event => {
 
-function drawDetections(dets,primaryIdx){
-const r=previewImg.getBoundingClientRect();
-overlay.width=r.width; overlay.height=r.height;
-const ctx=overlay.getContext('2d');
-const sx=r.width/previewImg.naturalWidth, sy=r.height/previewImg.naturalHeight;
-dets.forEach((d,i)=>{
-const b=d.box;
-bracket(ctx,b.x*sx,b.y*sy,b.width*sx,b.height*sy,i===primaryIdx);
-});
-}
+  event.preventDefault();
 
-async function makeCrop(img,box){
-const W=img.naturalWidth,H=img.naturalHeight;
-let x=0,y=0,w=W,h=H;
-if(box){
-const mx=box.width*.35,my=box.height*.45;
-x=Math.max(0,box.x-mx); y=Math.max(0,box.y-my);
-w=Math.min(W,box.x+box.width+mx)-x; h=Math.min(H,box.y+box.height+my)-y;
-}
-/* crop cap: 1000 px on the longest side (single consistent limit) */
-const s=Math.min(1, MAX_CROP/Math.max(w,h));
-const cv=document.createElement('canvas');
-cv.width=Math.max(1,Math.round(w*s)); cv.height=Math.max(1,Math.round(h*s));
-cv.getContext('2d').drawImage(img,x,y,w,h,0,0,cv.width,cv.height);
-const dataUrl=cv.toDataURL('image/jpeg',.92);
-const blob=await (await fetch(dataUrl)).blob();
-return {dataUrl,blob};
-}
+  dropzone.classList.add('drag');
 
-/* ================= hosting ================= */
-async function hostCatbox(blob){
-const fd=new FormData();
-fd.append('reqtype','fileupload'); fd.append('file',blob,'subject.jpg');
-const r=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd});
-const t=(await r.text()).trim();
-if(r.ok && /^https:\/\/files\.catbox\.moe\//.test(t)) return t;
-throw new Error('catbox rejected upload');
-}
-async function hostTmpfiles(blob){
-const fd=new FormData();
-fd.append('file',blob,'subject.jpg');
-const r=await fetch('https://tmpfiles.org/api/v1/upload',{method:'POST',body:fd});
-const j=await r.json();
-if(j.status==='success') return j.data.url.replace('tmpfiles.org/','tmpfiles.org/dl/');
-throw new Error('tmpfiles rejected upload');
-}
-async function hostAny(blob){
-try{ return await hostCatbox(blob); }
-catch(e){ return await hostTmpfiles(blob); }
-}
-
-async function hostStep(myRun){
-/* myRun is optional: an explicit token from the pipeline; retrying uses the current run */
-const myR=(typeof myRun==='number') ? myRun : runId;
-if(!state.blob) return;
-setStage(3,'run','hosting anonymous crop…');
-retryBtn.classList.add('hidden'); state.url=null; refreshEngines();
-try{
-state.url=await hostAny(state.blob);
-if(myR!==runId) return;                 /* stale continuation — a newer run owns the UI now */
-urlText.textContent=state.url;
-setStage(3,'done','crop hosted — anonymous & temporary');
-setStage(4,'idle','ready — pick your engines');
-toast('Face crop hosted anonymously. Engines are hot.');
-}catch(err){
-if(myR!==runId) return;
-console.warn(err);
-urlText.textContent='hosting failed — connection or host blocked';
-setStage(3,'fail','host rejected — retry available');
-retryBtn.classList.remove('hidden');
-toast('Hosting failed. Check your connection, or retry — manual engines (05–06) already work.');
-}
-hostBlock.classList.remove('hidden');
-refreshEngines();
-}
-
-/* ================= pipeline ================= */
-function readAsDataURL(file){
-return new Promise((res,rej)=>{
-const fr=new FileReader();
-fr.onload=()=>res(fr.result); fr.onerror=rej;
-fr.readAsDataURL(file);
-});
-}
-
-function resetResults(){
-exhibit.classList.add('hidden'); exhibitEmpty.classList.remove('hidden');
-hostBlock.classList.add('hidden'); retryBtn.classList.add('hidden');
-urlText.textContent='—';
-state.url=null; state.blob=null; state.cropData=null; state.dets=null;
-refreshEngines();
-}
-
-async function handleFile(file){
-if(!file || !file.type.startsWith('image/')){toast('That file doesn’t look like an image.');return;}
-if(file.size > MAX_BYTES){ setStage(1,'fail','file too large'); toast('Image is over 15 MB — please use a smaller file.'); return; }
-
-/* capture a run token — every async continuation below checks against it */
-const myRun = ++runId;
-resetResults(); resetStages();
-setStage(1,'run','reading file…');
-
-let dataUrl;
-try{ dataUrl=await readAsDataURL(file); }
-catch(e){ setStage(1,'fail'); toast('Could not read the file.'); return; }
-if(myRun!==runId) return;
-
-previewImg.src=dataUrl;
-try{ await new Promise((res,rej)=>{ previewImg.onload=res; previewImg.onerror=rej; }); }
-catch(e){ setStage(1,'fail','unreadable image'); toast('Could not decode the image.'); return; }
-if(myRun!==runId) return;
-
-if(previewImg.naturalWidth * previewImg.naturalHeight > MAX_MP){
-setStage(1,'fail','image too large');
-toast('Image resolution is too high (over ~30 megapixels) — please downscale it.');
-return;
-}
-
-dz.classList.add('hidden');
-imgwrap.classList.remove('hidden');
-metaLine.classList.remove('hidden');
-metaL.textContent=(file.name||'pasted image').slice(0,40);
-metaR.textContent=${previewImg.naturalWidth} × ${previewImg.naturalHeight} px;
-setStage(1,'done','photograph loaded');
-
-/* --- detect --- */
-setStage(2,'run','loading neural net…');
-imgwrap.classList.add('scanning');
-try{ await loadModels(); }
-catch(e){
-imgwrap.classList.remove('scanning');
-setStage(2,'fail','model weights unreachable');
-toast('Face detection failed (network). Using the full photograph instead.');
-await useWholeImage(myRun); return;
-}
-if(myRun!==runId){ imgwrap.classList.remove('scanning'); return; }
-
-setStage(2,'run','scanning for faces…');
-const opts=new faceapi.TinyFaceDetectorOptions({inputSize:416,scoreThreshold:.4});
-let dets=[];
-try{ dets=await faceapi.detectAllFaces(previewImg,opts); }
-catch(e){ console.warn(e); }
-imgwrap.classList.remove('scanning');
-if(myRun!==runId) return;
-
-if(!dets.length){
-setStage(2,'fail','no face found — full image used');
-toast('No face detected. Searching with the whole photograph instead.');
-await useWholeImage(myRun); return;
-}
-
-let pi=0;
-dets.forEach((d,i)=>{ if(d.box.area>dets[pi].box.area) pi=i; });
-
-state.dets=dets; state.pi=pi;
-drawDetections(dets,pi);
-setStage(2,'done',${dets.length} face${dets.length>1?'s':''} detected — largest marked SUBJECT);
-
-try{ await publishCrop(dets[pi].box, myRun); }
-catch(e){
-if(myRun!==runId) return;
-console.warn(e);
-setStage(3,'fail','crop failed');
-toast('Could not prepare the face crop — try a different image.');
-}
-}
-
-/* original behaviour retained per your instruction: when detection fails,
-   the whole photograph is published and hosted like a regular crop */
-async function useWholeImage(myRun){
-state.dets=null; state.pi=0;
-if(overlay.width) overlay.getContext('2d').clearRect(0,0,overlay.width,overlay.height);
-try{ await publishCrop(null, myRun); }
-catch(e){
-if(myRun!==runId) return;
-console.warn(e);
-setStage(3,'fail','crop failed');
-toast('Could not prepare the image copy — try a different file.');
-}
-}
-
-async function publishCrop(box,myRun){
-const {dataUrl:cropUrl,blob}=await makeCrop(previewImg,box);
-if(myRun!==runId) return;
-state.blob=blob; state.cropData=cropUrl;
-cropImg.src=cropUrl;
-exhibitEmpty.classList.add('hidden');
-exhibit.classList.remove('hidden');
-exhibit.classList.remove('pop'); void exhibit.offsetWidth; exhibit.classList.add('pop');
-refreshEngines();
-await hostStep(myRun);
-}
-
-/* ================= events ================= */
-dz.addEventListener('click',()=>fileInput.click());
-fileInput.addEventListener('change',()=>{ if(fileInput.files[0]) handleFile(fileInput.files[0]); fileInput.value=''; });
-
-['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add('drag');}));
-['dragleave','drop'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove('drag');}));
-dz.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) handleFile(f); });
-
-window.addEventListener('paste',e=>{
-if(!e.clipboardData) return;
-const img=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));
-if(img){ e.preventDefault(); handleFile(img); }
 });
 
-resetBtn.addEventListener('click',()=>{
-runId++;   /* invalidate any in-flight work from the previous run */
-resetResults(); resetStages();
-dz.classList.remove('hidden');
-imgwrap.classList.add('hidden'); imgwrap.classList.remove('scanning');
-metaLine.classList.add('hidden');
-toast('Ready for a new subject.');
+dropzone.addEventListener('dragleave', () => {
+
+  dropzone.classList.remove('drag');
+
 });
 
-retryBtn.addEventListener('click',()=>hostStep(runId));
+dropzone.addEventListener('drop', event => {
 
-copyBtn.addEventListener('click',async()=>{
-if(!state.url){ toast('Nothing to copy yet.'); return; }
-try{ await navigator.clipboard.writeText(state.url); toast('Hosted crop URL copied.'); }
-catch(e){ toast('Copy failed — select the URL manually.'); }
+  event.preventDefault();
+
+  dropzone.classList.remove('drag');
+
+  handleFile(event.dataTransfer.files[0]);
+
 });
 
-window.addEventListener('resize',()=>{
-if(imgwrap.classList.contains('hidden') || !state.dets) return;
-drawDetections(state.dets,state.pi);
+window.addEventListener('paste', event => {
+
+  if (!event.clipboardData) return;
+
+  const file = Array.from(
+
+    event.clipboardData.files
+
+  ).find(item => item.type.startsWith('image/'));
+
+  if (file) {
+
+    event.preventDefault();
+
+    handleFile(file);
+
+  }
+
 });
 
-/* ================= boot ================= */
-loadModels().catch(()=>{});   /* warm the detector in the background */
+$('resetBtn').addEventListener('click', () => {
+
+  runId++;
+
+  clearCrop();
+
+  preview.onload = null;
+
+  preview.onerror = null;
+
+  preview.removeAttribute('src');
+
+  wrap.hidden = true;
+
+  wrap.classList.remove('scanning');
+
+  if (imageURL) {
+
+    URL.revokeObjectURL(imageURL);
+
+    imageURL = null;
+
+  }
+
+  input.value = '';
+
+  scanBtn.disabled = true;
+
+  status('uploadStatus', 'Waiting for photograph');
+
+  status('detectStatus', 'Standing by');
+
+  status('cropStatus', 'Awaiting image');
+
+  message('Ready for a new photograph.');
+
+});
+
 </script>
+
 </body>
+
 </html>

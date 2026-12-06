@@ -95,14 +95,17 @@ main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);border:1p
 .nameForm{display:flex;gap:8px;padding:0 18px 18px;flex-wrap:wrap}
 input[type=text],select{
   font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--bg);
-  border:1px solid var(--line2);padding:10px 12px;outline:none;min-width:0;flex:1}
+  border:1px solid var(--line2);padding:10px 12px;outline:none;min-width:0;flex:1;
+  -webkit-appearance:none;appearance:none;border-radius:0}
 input[type=text]:focus,select:focus{border-color:var(--amber)}
-select{flex:none}
+select{flex:none;padding-right:26px;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%239a9382'/></svg>");
+  background-repeat:no-repeat;background-position:right 10px center}
 
 /* ---------- buttons ---------- */
 .btn{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;
   background:transparent;color:var(--ink);border:1px solid var(--line2);padding:10px 16px;
-  cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .15s;white-space:nowrap}
+  cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .15s;white-space:nowrap;border-radius:0}
 .btn svg{width:13px;height:13px;stroke-width:1.8}
 .btn:hover:not(:disabled){border-color:var(--amber);color:var(--amber)}
 .btn.solid{background:var(--amber);border-color:var(--amber);color:#171410;font-weight:600}
@@ -110,14 +113,15 @@ select{flex:none}
 .btn.ghost{border-color:transparent;color:var(--dim)}
 .btn:disabled{opacity:.35;cursor:not-allowed}
 .iconbtn{background:transparent;border:1px solid var(--line2);color:var(--dim);width:32px;height:32px;
-  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;flex:none}
+  display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:all .15s;flex:none;border-radius:0}
 .iconbtn svg{width:14px;height:14px}
 .iconbtn:hover{border-color:var(--amber);color:var(--amber)}
 .iconbtn.confirm{border-color:var(--red);color:var(--red);font-family:var(--mono);font-size:9px;letter-spacing:.1em;width:auto;padding:0 8px}
 
 /* ---------- log ---------- */
 .log{font-family:var(--mono);font-size:11.5px;line-height:1.75;height:196px;overflow-y:auto;
-  background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 16px}
+  background:var(--bg);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:10px 16px;
+  -webkit-overflow-scrolling:touch}
 .ll{color:var(--dim);animation:llin .3s}
 .ll .lt{color:var(--faint);margin-right:8px}
 .ll.ok{color:#d8b26a}
@@ -175,7 +179,7 @@ select{flex:none}
 .chip svg{width:10px;height:10px}
 .chip:hover{background:var(--amber);color:#171410}
 .d-add{font-family:var(--mono);font-size:10px;letter-spacing:.1em;color:var(--dim);
-  border:1px dashed var(--line2);background:none;padding:4px 9px;cursor:pointer;transition:all .15s}
+  border:1px dashed var(--line2);background:none;padding:4px 9px;cursor:pointer;transition:all .15s;border-radius:0}
 .d-add:hover{color:var(--amber);border-color:var(--amber)}
 .d-form{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
 .d-meta{font-family:var(--mono);font-size:10px;color:var(--faint);margin-top:7px;letter-spacing:.05em}
@@ -207,7 +211,7 @@ footer{margin-top:22px;font-family:var(--mono);font-size:10px;color:var(--faint)
       <div class="mark"><i data-lucide="fingerprint"></i></div>
       <div>
         <div class="word">FACEPRINT</div>
-        <div class="sub">FACIAL IDENTIFICATION CONSOLE · REV 1.1</div>
+        <div class="sub">FACIAL IDENTIFICATION CONSOLE · REV 1.2</div>
       </div>
     </div>
     <div class="statusbar">
@@ -292,7 +296,7 @@ footer{margin-top:22px;font-family:var(--mono);font-size:10px;color:var(--faint)
   </section>
 
   <footer>
-    FACEPRINT REV 1.1 — all face detection, landmarking and biometric matching runs entirely in this browser tab.
+    FACEPRINT REV 1.2 — all face detection, landmarking and biometric matching runs entirely in this browser tab.
     Only the cropped face ("specimen") is uploaded to a temporary public image host (catbox.moe, tmpfiles fallback)
     so the search engines can fetch it; nothing else leaves your machine. Watchlist data never leaves localStorage.
   </footer>
@@ -301,11 +305,16 @@ footer{margin-top:22px;font-family:var(--mono);font-size:10px;color:var(--faint)
 
 <script>
 /* ================= helpers ================= */
-const $ = s => document.querySelector(s);
-const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function dist(a,b){ let s=0; for(let i=0;i<a.length;i++){ const d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); }
+'use strict';
+var $ = function(s){ return document.querySelector(s); };
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function dist(a,b){ var s=0; for(var i=0;i<a.length;i++){ var d=a[i]-b[i]; s+=d*d; } return Math.sqrt(s); }
 function verdictOf(d){
-  if(d==null) return null;
+  if(d===null || d===undefined) return null;
   if(d < 0.06) return {label:'SELF',   cls:'v-self'};
   if(d <= 0.40) return {label:'STRONG', cls:'v-strong'};
   if(d <= 0.52) return {label:'LIKELY', cls:'v-likely'};
@@ -313,82 +322,121 @@ function verdictOf(d){
   return null;
 }
 function signatureId(desc){
-  let h = 2166136261;
-  for(let i=0;i<desc.length;i+=8){
-    let s=0; for(let j=0;j<8 && i+j<desc.length;j++) s += desc[i+j]*(j+1);
+  var h = 2166136261;
+  for(var i=0;i<desc.length;i+=8){
+    var s=0; for(var j=0;j<8 && i+j<desc.length;j++) s += desc[i+j]*(j+1);
     h ^= Math.round(s*1000); h = Math.imul(h,16777619)>>>0;
   }
-  const hex = h.toString(16).toUpperCase().padStart(8,'0');
+  var hex = h.toString(16).toUpperCase();
+  while(hex.length<8) hex='0'+hex;
   return 'FP-'+hex.slice(0,4)+'-'+hex.slice(4,8);
 }
-const bootT = performance.now();
-function log(msg, cls=''){
-  const el=document.createElement('div'); el.className='ll '+cls;
-  const t=((performance.now()-bootT)/1000).toFixed(1).padStart(6,'0');
+var bootT = performance.now();
+function log(msg, cls){
+  var el=document.createElement('div'); el.className='ll '+(cls||'');
+  var t=((performance.now()-bootT)/1000).toFixed(1);
+  while(t.length<6) t='0'+t;
   el.innerHTML='<span class="lt">['+t+']</span>'+escapeHtml(msg);
-  const l=$('#log'); l.appendChild(el); l.scrollTop=l.scrollHeight;
+  var l=$('#log'); l.appendChild(el); l.scrollTop=l.scrollHeight;
 }
 function toast(msg){
-  const t=document.createElement('div'); t.className='toast'; t.textContent=msg;
+  var t=document.createElement('div'); t.className='toast'; t.textContent=msg;
   $('#toasts').appendChild(t);
-  setTimeout(()=>{ t.classList.add('out'); setTimeout(()=>t.remove(),380); },3400);
+  setTimeout(function(){ t.classList.add('out'); setTimeout(function(){ t.remove(); },380); },3400);
 }
-function loadImg(url){ return new Promise((res,rej)=>{ const i=new Image(); i.onload=()=>res(i); i.onerror=()=>rej(new Error('image failed to decode')); i.src=url; }); }
+function loadImg(url){
+  return new Promise(function(res,rej){
+    var i=new Image();
+    i.onload=function(){
+      if(!i.naturalWidth || !i.naturalHeight) rej(new Error('image decoded but has no pixels'));
+      else res(i);
+    };
+    i.onerror=function(){ rej(new Error('image failed to decode (format not supported by this browser)')); };
+    i.src=url;
+  });
+}
+/* Safari/iOS canvas area is capped (~16.7M px on older iPads) — always cap our canvases */
+var MAX_WORK_DIM = 1440;
+function makeWorkCanvas(img){
+  var sw=img.naturalWidth, sh=img.naturalHeight;
+  var s=Math.min(1, MAX_WORK_DIM/Math.max(sw,sh));
+  var c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(sw*s));
+  c.height=Math.max(1,Math.round(sh*s));
+  var cx=c.getContext('2d');
+  cx.imageSmoothingEnabled=true;
+  cx.drawImage(img,0,0,c.width,c.height);
+  return c;
+}
 
 /* ================= constants & state ================= */
-const MODEL_URLS = [
+var MODEL_URLS = [
   'https://cdn.jsdelivr.net/gh/vladmandic/face-api@master/model',
   'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights'
 ];
-const ENGINES = [
+var ENGINES = [
   { name:'YANDEX IMAGES', tag:'PRIMARY', desc:'Best-in-class facial matching — surfaces Instagram, VK & TikTok pages.',
-    url:u=>`https://yandex.com/images/search?rpt=imageview&url=${encodeURIComponent(u)}` },
+    url:function(u){ return 'https://yandex.com/images/search?rpt=imageview&url='+encodeURIComponent(u); } },
   { name:'GOOGLE LENS', tag:null, desc:'Broad coverage across the open web and news photos.',
-    url:u=>`https://lens.google.com/uploadbyurl?url=${encodeURIComponent(u)}` },
+    url:function(u){ return 'https://lens.google.com/uploadbyurl?url='+encodeURIComponent(u); } },
   { name:'BING VISUAL', tag:null, desc:'Secondary coverage — good for LinkedIn headshots and press.',
-    url:u=>`https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:${encodeURIComponent(u)}` },
+    url:function(u){ return 'https://www.bing.com/images/search?view=detailv2&iss=sbi&q=imgurl:'+encodeURIComponent(u); } },
   { name:'TINEYE', tag:null, desc:'Finds exact and near-exact copies of the photograph.',
-    url:u=>`https://tineye.com/search?url=${encodeURIComponent(u)}` },
+    url:function(u){ return 'https://tineye.com/search?url='+encodeURIComponent(u); } },
 ];
-const PLATFORMS = ['instagram','x','tiktok','facebook','linkedin','youtube','reddit','other'];
+var PLATFORMS = ['instagram','x','tiktok','facebook','linkedin','youtube','reddit','other'];
 
-const state = {
+var state = {
   ready:false, busy:false, modelPromise:null,
-  desc:null, landmarks:null, cropURL:null, thumb:null,
+  desc:null, landmarks:null,
   hosted:null, sigId:null, imgName:'', match:null
 };
-let dossiers = [];
+var dossiers = [];
 try{ dossiers = JSON.parse(localStorage.getItem('fp_dossiers')||'[]'); }catch(e){ dossiers=[]; }
-const saveDossiers = ()=> localStorage.setItem('fp_dossiers', JSON.stringify(dossiers));
+if(!Array.isArray(dossiers)) dossiers=[];
+function saveDossiers(){ try{ localStorage.setItem('fp_dossiers', JSON.stringify(dossiers)); }catch(e){} }
 
 /* ================= models ================= */
 function setModelStat(st){
-  const dot=$('#modelDot'), txt=$('#modelStat');
-  dot.className='dot'+(st==='ok'?' ok':st==='err'?' err':'');
-  txt.textContent = st==='ok' ? 'NETS READY' : st==='err' ? 'NETS OFFLINE' : 'LOADING NETS';
+  var dot=$('#modelDot'), txt=$('#modelStat');
+  dot.className='dot'+(st==='ok'?' ok':(st==='err'?' err':''));
+  txt.textContent = st==='ok' ? 'NETS READY' : (st==='err' ? 'NETS OFFLINE' : 'LOADING NETS');
 }
-async function loadModels(){
-  for(const base of MODEL_URLS){
-    try{
-      await Promise.all([
+function netsLoaded(){
+  return !!(window.faceapi && faceapi.nets && faceapi.nets.tinyFaceDetector &&
+    faceapi.nets.tinyFaceDetector.isLoaded && faceapi.nets.tinyFaceDetector.isLoaded &&
+    faceapi.nets.faceLandmark68Net.isLoaded && faceapi.nets.faceRecognitionNet.isLoaded);
+}
+function loadModels(){
+  return new Promise(function(resolve){
+    if(!window.faceapi){
+      setModelStat('err'); log('nets: face-api script failed to load — check your connection','err'); resolve(); return;
+    }
+    var i=0;
+    function tryNext(){
+      if(i>=MODEL_URLS.length){
+        setModelStat('err'); log('nets: failed to download models — check connection and reload','err'); resolve(); return;
+      }
+      var base=MODEL_URLS[i++];
+      Promise.all([
         faceapi.nets.tinyFaceDetector.loadFromUri(base),
         faceapi.nets.faceLandmark68Net.loadFromUri(base),
         faceapi.nets.faceRecognitionNet.loadFromUri(base)
-      ]);
-      state.ready=true; setModelStat('ok');
-      log('nets: ready — tiny-yolo detector · 68-pt landmarks · 128-d resnet embed','ok');
-      return;
-    }catch(e){ /* try next mirror */ }
-  }
-  setModelStat('err');
-  log('nets: failed to download models — check connection and reload','err');
+      ]).then(function(){
+        state.ready=true; setModelStat('ok');
+        log('nets: ready — tiny-yolo detector · 68-pt landmarks · 128-d resnet embed','ok');
+        resolve();
+      }).catch(function(){ tryNext(); });
+    }
+    tryNext();
+  });
 }
 
 /* ================= channels ================= */
 function renderChannels(){
-  const host=$('#channels'); host.innerHTML='';
-  ENGINES.forEach(e=>{
-    const row=document.createElement('div');
+  var host=$('#channels'); host.innerHTML='';
+  ENGINES.forEach(function(e){
+    var row=document.createElement('div');
     row.className='ch-row'+(state.hosted?' armed':'');
     row.innerHTML =
       '<div class="ch-l"><div class="ch-name">'+e.name+
@@ -396,52 +444,52 @@ function renderChannels(){
       '</div><div class="ch-desc">'+e.desc+'</div></div>'+
       '<button class="btn launch"'+(state.hosted?'':' disabled')+'><i data-lucide="external-link"></i>LAUNCH</button>';
     if(state.hosted){
-      row.querySelector('.launch').onclick=()=>{
+      row.querySelector('.launch').onclick=function(){
         log('channel: launched '+e.name); window.open(e.url(state.hosted),'_blank');
       };
     }
     host.appendChild(row);
   });
-  lucide.createIcons();
+  if(window.lucide) lucide.createIcons();
 }
 function updateHostRow(){
-  const el=$('#hostUrl');
+  var el=$('#hostUrl');
   if(state.hosted){ el.textContent=state.hosted; el.classList.add('ok'); }
   else{ el.textContent='— no specimen hosted —'; el.classList.remove('ok'); }
   $('#btnCopyUrl').style.opacity = state.hosted?1:.35;
 }
 
 /* ================= wheel & constellation ================= */
-let wheelRAF=null;
+var wheelRAF=null;
 function startWheel(desc){
-  const c=$('#wheelCanvas'), ctx=c.getContext('2d');
-  let maxV=0.001; for(let i=0;i<desc.length;i++) maxV=Math.max(maxV,Math.abs(desc[i]));
-  const t0=performance.now();
-  cancelAnimationFrame(wheelRAF);
-  const draw=(t)=>{
-    const prog=Math.min(1,(t-t0)/1400), ease=1-Math.pow(1-prog,3);
-    const rot=t/1000*0.12, W=c.width,H=c.height,cx=W/2,cy=H/2;
+  var c=$('#wheelCanvas'), ctx=c.getContext('2d');
+  var maxV=0.001; for(var m=0;m<desc.length;m++) maxV=Math.max(maxV,Math.abs(desc[m]));
+  var t0=performance.now();
+  if(wheelRAF) cancelAnimationFrame(wheelRAF);
+  function draw(t){
+    var prog=Math.min(1,(t-t0)/1400), ease=1-Math.pow(1-prog,3);
+    var rot=t/1000*0.12, W=c.width,H=c.height,cx=W/2,cy=H/2;
     ctx.clearRect(0,0,W,H);
     ctx.lineWidth=1;
     ctx.strokeStyle='rgba(230,164,55,.22)';
     ctx.beginPath(); ctx.arc(cx,cy,92,0,Math.PI*2); ctx.stroke();
     ctx.strokeStyle='rgba(230,164,55,.4)';
-    for(let k=0;k<8;k++){
-      const a=k*Math.PI/4;
+    for(var k=0;k<8;k++){
+      var a=k*Math.PI/4;
       ctx.beginPath();
       ctx.moveTo(cx+Math.cos(a)*92,cy+Math.sin(a)*92);
       ctx.lineTo(cx+Math.cos(a)*96,cy+Math.sin(a)*96);
       ctx.stroke();
     }
-    const n=Math.max(2,Math.floor(ease*desc.length));
-    for(let i=0;i<n;i++){
-      const v=Math.min(1,Math.abs(desc[i])/maxV);
-      const a=(i/desc.length)*Math.PI*2+rot;
-      const r2=26+v*58, al=0.22+v*0.72;
+    var n=Math.max(2,Math.floor(ease*desc.length));
+    for(var i=0;i<n;i++){
+      var v=Math.min(1,Math.abs(desc[i])/maxV);
+      var an=(i/desc.length)*Math.PI*2+rot;
+      var r2=26+v*58, al=0.22+v*0.72;
       ctx.strokeStyle='rgba(230,164,55,'+al.toFixed(2)+')';
       ctx.beginPath();
-      ctx.moveTo(cx+Math.cos(a)*26, cy+Math.sin(a)*26);
-      ctx.lineTo(cx+Math.cos(a)*r2, cy+Math.sin(a)*r2);
+      ctx.moveTo(cx+Math.cos(an)*26, cy+Math.sin(an)*26);
+      ctx.lineTo(cx+Math.cos(an)*r2, cy+Math.sin(an)*r2);
       ctx.stroke();
     }
     ctx.strokeStyle='rgba(230,164,55,.55)';
@@ -449,47 +497,51 @@ function startWheel(desc){
     ctx.fillStyle='rgba(230,164,55,.95)';
     ctx.beginPath(); ctx.arc(cx,cy,2,0,Math.PI*2); ctx.fill();
     wheelRAF=requestAnimationFrame(draw);
-  };
+  }
   wheelRAF=requestAnimationFrame(draw);
 }
 function drawConstellation(points){
-  const c=$('#constCanvas'), ctx=c.getContext('2d'), W=c.width, H=c.height;
-  let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
-  points.forEach(p=>{ mnx=Math.min(mnx,p.x); mxx=Math.max(mxx,p.x); mny=Math.min(mny,p.y); mxy=Math.max(mxy,p.y); });
-  const s=Math.min((W-30)/(mxx-mnx||1),(H-24)/(mxy-mny||1));
-  const ox=(W-(mxx-mnx)*s)/2-mnx*s, oy=(H-(mxy-mny)*s)/2-mny*s;
-  const P=points.map(p=>[p.x*s+ox,p.y*s+oy]);
-  const GROUPS=[[0,16],[17,21],[22,26],[27,30],[31,35],[36,41],[42,47],[48,59],[60,67]];
+  var c=$('#constCanvas'), ctx=c.getContext('2d'), W=c.width, H=c.height;
+  var mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  points.forEach(function(p){
+    mnx=Math.min(mnx,p.x); mxx=Math.max(mxx,p.x);
+    mny=Math.min(mny,p.y); mxy=Math.max(mxy,p.y);
+  });
+  var s=Math.min((W-30)/((mxx-mnx)||1),(H-24)/((mxy-mny)||1));
+  var ox=(W-(mxx-mnx)*s)/2-mnx*s, oy=(H-(mxy-mny)*s)/2-mny*s;
+  var P=points.map(function(p){ return [p.x*s+ox,p.y*s+oy]; });
+  var GROUPS=[[0,16],[17,21],[22,26],[27,30],[31,35],[36,41],[42,47],[48,59],[60,67]];
   function paint(upto){
     ctx.clearRect(0,0,W,H); ctx.lineWidth=1;
-    GROUPS.forEach(([a,b])=>{
+    GROUPS.forEach(function(g){
+      var a=g[0], b=g[1];
       ctx.strokeStyle='rgba(236,231,218,.38)';
       ctx.beginPath();
-      let started=false;
-      for(let i=a;i<=b && i<upto;i++){
+      var started=false;
+      for(var i=a;i<=b && i<upto;i++){
         if(!started){ ctx.moveTo(P[i][0],P[i][1]); started=true; }
         else ctx.lineTo(P[i][0],P[i][1]);
       }
       ctx.stroke();
     });
-    for(let i=0;i<upto;i++){
+    for(var j=0;j<upto;j++){
       ctx.fillStyle='rgba(230,164,55,.55)';
-      ctx.beginPath(); ctx.arc(P[i][0],P[i][1],1.3,0,Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(P[j][0],P[j][1],1.3,0,Math.PI*2); ctx.fill();
     }
   }
-  const t0=performance.now();
+  var t0=performance.now();
   (function step(){
-    const p=Math.min(1,(performance.now()-t0)/850);
+    var p=Math.min(1,(performance.now()-t0)/850);
     paint(Math.ceil(p*68));
     if(p<1) requestAnimationFrame(step);
   })();
 }
 function typeSig(id){
-  const el=$('#sigId'); let i=0;
-  const iv=setInterval(()=>{
+  var el=$('#sigId'); var i=0, chars='0123456789ABCDEF';
+  var iv=setInterval(function(){
     i++;
-    let out=id.slice(0,i), rst='';
-    for(let j=i;j<id.length;j++) rst += (id[j]==='-'||id[j]==='.') ? id[j] : '0123456789ABCDEF'[Math.floor(Math.random()*16)];
+    var out=id.slice(0,i), rst='';
+    for(var j=i;j<id.length;j++) rst += (id[j]==='-'||id[j]==='.') ? id[j] : chars[Math.floor(Math.random()*16)];
     el.textContent=out+rst;
     if(i>=id.length){ clearInterval(iv); el.textContent=id; }
   },42);
@@ -498,7 +550,7 @@ function typeSig(id){
 /* ================= analysis pipeline ================= */
 function resetSpecimen(){
   state.desc=null; state.landmarks=null; state.hosted=null; state.match=null; state.sigId=null;
-  cancelAnimationFrame(wheelRAF);
+  if(wheelRAF) cancelAnimationFrame(wheelRAF);
   $('#matchPanel').classList.add('hidden');
   $('#specimenStrip').classList.remove('show');
   $('#fileRow').classList.add('hidden');
@@ -506,131 +558,170 @@ function resetSpecimen(){
   $('#btnFileNew').disabled=false;
   renderChannels(); updateHostRow(); renderDossiers();
 }
-async function analyze(img, blobUrl, file){
-  if(!state.ready){ log('analysis: waiting for recognition nets…'); }
-  await state.modelPromise;
 
-  const wrapW = Math.max(280, $('#photoWrap').clientWidth - 2);
-  const scale = Math.min(wrapW/img.naturalWidth, 460/img.naturalHeight);
-  const dw=Math.max(120,Math.round(img.naturalWidth*scale)), dh=Math.max(120,Math.round(img.naturalHeight*scale));
-  const cv=$('#photoCanvas'); cv.width=dw; cv.height=dh;
-  const cx=cv.getContext('2d');
-  cx.filter='saturate(.82)';
-  cx.drawImage(img,0,0,dw,dh);
-  cx.filter='none';
+async function analyze(workCanvas, file){
+  /* --- hard gate: nets must be loaded before we touch detection --- */
+  await state.modelPromise;
+  if(!state.ready || !netsLoaded()){
+    throw new Error('recognition nets are not loaded — check your connection and reload the page');
+  }
+
+  var iw=workCanvas.width, ih=workCanvas.height;
+
+  /* --- show photo at fit size (photoCanvas is display-only) --- */
+  var wrapW=Math.max(280, $('#photoWrap').clientWidth - 2);
+  var scale=Math.min(wrapW/iw, 460/ih);
+  var dw=Math.max(120,Math.round(iw*scale)), dh=Math.max(120,Math.round(ih*scale));
+  var cv=$('#photoCanvas'); cv.width=dw; cv.height=dh;
+  var cx=cv.getContext('2d');
+  /* ctx.filter is unsupported pre-Safari 18 — guard so nothing throws */
+  var canFilter = (function(){ try{ return typeof cx.filter === 'string'; }catch(e){ return false; } })();
+  if(canFilter) cx.filter='saturate(.82)';
+  cx.drawImage(workCanvas,0,0,dw,dh);
+  if(canFilter) cx.filter='none';
 
   $('#dropzone').classList.add('hidden');
   $('#canvasWrap').classList.remove('hidden');
   $('#noFace').classList.add('hidden');
   $('#scanline').classList.add('on');
 
-  const kb = file.size ? (file.size/1024).toFixed(0)+'KB' : 'clipboard';
-  log('evidence: received "'+state.imgName+'" ('+kb+')');
+  var kb = file && file.size ? (file.size/1024).toFixed(0)+'KB' : 'clipboard';
+  log('evidence: received "'+state.imgName+'" ('+kb+') · '+iw+'×'+ih+' work canvas');
   log('analysis: scanning for faces…');
 
-  const opts = new faceapi.TinyFaceDetectorOptions({inputSize:416, scoreThreshold:0.35});
-  let results=[];
-  try{
-    results = await faceapi.detectAllFaces(img, opts).withFaceLandmarks().withFaceDescriptors();
-  }catch(e){
-    throw new Error('face detector failed — '+e.message);
-  }
+  var opts = new faceapi.TinyFaceDetectorOptions({inputSize:416, scoreThreshold:0.35});
+  var results = await faceapi.detectAllFaces(workCanvas, opts)
+    .withFaceLandmarks()
+    .withFaceDescriptors();
+
   $('#scanline').classList.remove('on');
 
-  if(!results.length){
+  if(!results || !results.length){
     log('faces: none detected in evidence photo','err');
     toast('No face found — try a clearer, front-facing photo');
     $('#noFace').classList.remove('hidden');
     $('#fileRow').classList.remove('hidden');
-    $('#btnFileNew').disabled=true;
-    return;
+    return; /* not an error — show no-face feedback but keep UI usable */
   }
 
-  results.sort((a,b)=>(b.detection.score*b.detection.box.area)-(a.detection.score*a.detection.box.area));
-  const R=results[0];
+  /* pick primary face: best score × area */
+  results.sort(function(a,b){
+    return (b.detection.score*b.detection.box.area)-(a.detection.score*a.detection.box.area);
+  });
+  var R=results[0];
+
+  /* ---- validate the detection result before using it ---- */
+  /* the full result exposes .landmarks (PLURAL) — plural object holds .positions */
+  if(!R.landmarks || !R.landmarks.positions || !R.landmarks.positions.length){
+    throw new Error('detector returned a face with no landmark points (got '+(R.landmarks? 'empty' : 'missing')+' .landmarks)');
+  }
+  if(!R.descriptor || R.descriptor.length !== 128){
+    throw new Error('detector returned no 128-d descriptor (got length '+(R.descriptor? R.descriptor.length : 'null')+')');
+  }
+  var pts=R.landmarks.positions;
+  log('landmarks: '+pts.length+'/68 fixed'+(pts.length!==68?' — UNEXPECTED COUNT':''));
   log('faces: '+(results.length>1 ? results.length+' detected — tracking primary (largest)' : '1 detected')+
       ' — confidence '+(R.detection.score*100).toFixed(1)+'%');
-  log('landmarks: 68/68 fixed');
 
-  const dx=sx=>sx*(dw/img.naturalWidth), dy=sy=>sy*(dh/img.naturalHeight);
-  const b=R.detection.box;
-  const bx=dx(b.x), by=dy(b.y), bw=dx(b.width), bh=dy(b.height);
-  const L=Math.max(12,Math.min(26,bw*0.22));
+  /* --- corner brackets + landmark dots on display canvas --- */
+  var ddx=function(x){ return x*(dw/iw); };
+  var ddy=function(y){ return y*(dh/ih); };
+  var b=R.detection.box;
+  var bx=ddx(b.x), by=ddy(b.y), bw=ddx(b.width), bh=ddy(b.height);
+  var L=Math.max(12,Math.min(26,bw*0.22));
   cx.strokeStyle='#e6a437'; cx.lineWidth=2;
-  [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(([x,y,ddx,ddy])=>{
-    cx.beginPath(); cx.moveTo(x+ddx*L,y); cx.lineTo(x,y); cx.lineTo(x,y+ddy*L); cx.stroke();
+  [[bx,by,1,1],[bx+bw,by,-1,1],[bx,by+bh,1,-1],[bx+bw,by+bh,-1,-1]].forEach(function(cn){
+    var x=cn[0],y=cn[1],sx=cn[2],sy=cn[3];
+    cx.beginPath(); cx.moveTo(x+sx*L,y); cx.lineTo(x,y); cx.lineTo(x,y+sy*L); cx.stroke();
   });
-  const pts=R.landmark.positions;
   cx.fillStyle='rgba(230,164,55,.55)';
-  pts.forEach(p=>{ cx.beginPath(); cx.arc(dx(p.x),dy(p.y),1.25,0,Math.PI*2); cx.fill(); });
+  pts.forEach(function(p){
+    cx.beginPath(); cx.arc(ddx(p.x),ddy(p.y),1.25,0,Math.PI*2); cx.fill();
+  });
 
-  const pad=Math.max(b.width,b.height);
-  let nx=b.x-b.width*0.42, ny=b.y-b.height*0.38, nw=b.width*1.84, nh=b.height*2.0;
-  nx=Math.max(0,Math.min(nx,img.naturalWidth-1)); ny=Math.max(0,Math.min(ny,img.naturalHeight-1));
-  nw=Math.min(nw,img.naturalWidth-nx); nh=Math.min(nh,img.naturalHeight-ny);
-  const cc=$('#cropCanvas'), ccx=cc.getContext('2d');
+  /* --- specimen crop (expanded, mugshot ratio, from work canvas) --- */
+  var nx=b.x-b.width*0.42, ny=b.y-b.height*0.38, nw=b.width*1.84, nh=b.height*2.0;
+  nx=Math.max(0,Math.min(nx,iw-1)); ny=Math.max(0,Math.min(ny,ih-1));
+  nw=Math.max(2,Math.min(nw,iw-nx)); nh=Math.max(2,Math.min(nh,ih-ny));
+  var cc=$('#cropCanvas'), ccx=cc.getContext('2d');
   ccx.clearRect(0,0,150,190);
-  ccx.filter='grayscale(.3) contrast(1.08) brightness(1.02)';
-  const sR=Math.max(150/nw,190/nh), sw=150/sR, sh=190/sR;
-  ccx.drawImage(img, nx+(nw-sw)/2, ny+(nh-sh)/2, sw, sh, 0,0,150,190);
-  ccx.filter='none';
+  var ccFilter = (function(){ try{ return typeof ccx.filter === 'string'; }catch(e){ return false; } })();
+  if(ccFilter) ccx.filter='grayscale(.3) contrast(1.08) brightness(1.02)';
+  var sR=Math.max(150/nw,190/nh), sw=150/sR, sh=190/sR;
+  ccx.drawImage(workCanvas, nx+(nw-sw)/2, ny+(nh-sh)/2, sw, sh, 0,0,150,190);
+  if(ccFilter) ccx.filter='none';
 
-  state.desc=Array.from(R.descriptor);
-  state.landmarks=pts.map(p=>({x:p.x,y:p.y}));
+  /* --- signature --- */
+  state.desc=Array.prototype.slice.call(R.descriptor);
+  state.landmarks=pts.map(function(p){ return {x:p.x,y:p.y}; });
   state.sigId=signatureId(state.desc);
   log('descriptor: 128-d signature acquired → '+state.sigId,'ok');
   typeSig(state.sigId);
-  startWheel(R.descriptor);
+  startWheel(state.desc);
   drawConstellation(state.landmarks);
   $('#specimenStrip').classList.add('show');
   $('#fileRow').classList.remove('hidden');
-  const fb=$('#btnFileNew'); fb.disabled=false;
+  $('#btnFileNew').disabled=false;
 
+  /* --- watchlist compare --- */
   renderDossiers();
-  const m=findBestMatch();
+  var m=findBestMatch();
   if(m){
     state.match=m;
     log('watchlist: MATCH — '+m.dossier.name+' (Δ '+m.distance.toFixed(3)+', '+m.verdict.label.toLowerCase()+')','ok');
     renderMatchPanel(m);
   }else{
-    log('watchlist: '+(dossiers.length? 'no matching identity on file' : 'watchlist empty — '+dossiers.length+' identities'));
+    log('watchlist: '+(dossiers.length? 'no matching identity on file' : 'watchlist empty'));
   }
 
+  /* --- host the cropped face so engines can fetch it --- */
   log('host: uploading specimen crop…');
   await hostSpecimen();
 }
 function findBestMatch(){
   if(!state.desc) return null;
-  let best=null;
-  dossiers.forEach(d=>{
-    const dd=dist(state.desc,d.desc);
+  var best=null;
+  dossiers.forEach(function(d){
+    if(!d || !d.desc || d.desc.length!==128) return;
+    var dd=dist(state.desc,d.desc);
     if(dd<=0.62 && (!best || dd<best.distance)) best={dossier:d, distance:dd, verdict:verdictOf(dd)};
   });
   return best;
 }
 
 /* ================= hosting ================= */
-async function hostSpecimen(){
-  let blob;
-  try{ blob = await new Promise(r=>$('#cropCanvas').toBlob(r,'image/jpeg',0.92)); }
-  catch(e){ log('host: crop failed','err'); renderChannels(); return; }
-  try{
-    const fd=new FormData();
-    fd.append('reqtype','fileupload'); fd.append('fileToUpload',blob,'specimen.jpg');
-    const res=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd});
-    const url=(await res.text()).trim();
-    if(res.ok && /^https?:\/\//.test(url)){ hostedOk(url,'catbox.moe'); return; }
-  }catch(e){}
-  try{
-    const fd=new FormData(); fd.append('file',blob,'specimen.jpg');
-    const res=await fetch('https://tmpfiles.org/api/v1/upload',{method:'POST',body:fd});
-    const j=await res.json();
-    const url=(j.data.url||'').replace('tmpfiles.org/','tmpfiles.org/dl/');
-    if(res.ok && /^https?:\/\/tmpfiles\.org\/dl\//.test(url)){ hostedOk(url,'tmpfiles.org (60-min link)'); return; }
-  }catch(e){}
-  log('host: both public hosts unreachable — engines can still be used manually (yandex.com/images → search by image)','err');
-  toast('Specimen host unreachable — manual upload mode');
-  renderChannels(); updateHostRow();
+function hostSpecimen(){
+  return new Promise(function(resolve){
+    function finish(){ resolve(); }
+    new Promise(function(res,rej){
+      try{ $('#cropCanvas').toBlob(function(b){ b?res(b):rej(new Error('toBlob failed')); },'image/jpeg',0.92); }
+      catch(e){ rej(e); }
+    }).then(function(blob){
+      /* primary: catbox (anonymous, no key) */
+      var fd=new FormData();
+      fd.append('reqtype','fileupload'); fd.append('fileToUpload',blob,'specimen.jpg');
+      return fetch('https://catbox.moe/user/api.php',{method:'POST',body:fd})
+        .then(function(res){ return res.text().then(function(txt){
+          if(res.ok && /^https?:\/\//.test(txt.trim())){ hostedOk(txt.trim(),'catbox.moe'); return true; }
+          throw new Error('bad catbox response');
+        }); })
+        .catch(function(){
+          /* fallback: tmpfiles.org */
+          var fd2=new FormData(); fd2.append('file',blob,'specimen.jpg');
+          return fetch('https://tmpfiles.org/api/v1/upload',{method:'POST',body:fd2})
+            .then(function(r){ return r.json(); })
+            .then(function(j){
+              var url=(j && j.data && j.data.url ? j.data.url : '').replace('tmpfiles.org/','tmpfiles.org/dl/');
+              if(/^https?:\/\/tmpfiles\.org\/dl\//.test(url)){ hostedOk(url,'tmpfiles.org (60-min link)'); }
+              else throw new Error('bad tmpfiles response');
+            });
+        });
+    }).catch(function(){
+      log('host: public hosts unreachable — use engines manually (yandex.com/images → search by image)','err');
+      toast('Specimen host unreachable — manual upload mode');
+      renderChannels(); updateHostRow();
+    }).then(finish,finish);
+  });
 }
 function hostedOk(url,via){
   state.hosted=url;
@@ -645,10 +736,10 @@ function chipHTML(p){
          '<i data-lucide="external-link"></i></a>';
 }
 function platSelect(sel){
-  return '<select>'+PLATFORMS.map(p=>'<option'+(p===sel?' selected':'')+'>'+p+'</option>').join('')+'</select>';
+  return '<select>'+PLATFORMS.map(function(p){ return '<option'+(p===sel?' selected':'')+'>'+p+'</option>'; }).join('')+'</select>';
 }
 function renderMatchPanel(m){
-  const d=m.dossier;
+  var d=m.dossier;
   $('#matchBody').innerHTML =
     '<div class="mp-name">'+escapeHtml(d.name)+'</div>'+
     '<div class="mp-verdict '+m.verdict.cls+'">Δ '+m.distance.toFixed(3)+' · '+m.verdict.label+' MATCH</div>'+
@@ -659,19 +750,21 @@ function renderMatchPanel(m){
       '<input type="text" id="mpUrl" placeholder="https://instagram.com/username">'+
       '<button class="btn solid" id="mpAdd">ADD LINK</button></div>';
   $('#matchPanel').classList.remove('hidden');
-  $('#mpAdd').onclick=()=>{
-    const plat=$('#matchPanel select').value, url=$('#mpUrl').value.trim();
+  $('#mpAdd').onclick=function(){
+    var plat=$('#matchPanel select').value, url=$('#mpUrl').value.trim();
     if(addProfile(d.id,plat,url)){ renderMatchPanel(m); $('#mpUrl').value=''; }
   };
-  lucide.createIcons();
+  if(window.lucide) lucide.createIcons();
 }
 function addProfile(id,platform,url){
   if(!url){ toast('Enter the profile URL first'); return false; }
   if(!/^https?:\/\//i.test(url)) url='https://'+url;
   try{ new URL(url); }catch(e){ toast('That URL does not look right'); return false; }
-  const d=dossiers.find(x=>x.id===id); if(!d) return false;
-  if(d.profiles.some(p=>p.url===url)){ toast('Already linked to this identity'); return false; }
-  d.profiles.push({platform,url});
+  var d=null;
+  for(var i=0;i<dossiers.length;i++) if(dossiers[i].id===id){ d=dossiers[i]; break; }
+  if(!d) return false;
+  for(var j=0;j<d.profiles.length;j++) if(d.profiles[j].url===url){ toast('Already linked to this identity'); return false; }
+  d.profiles.push({platform:platform,url:url});
   saveDossiers(); renderDossiers();
   log('dossier: linked '+platform+' → '+url,'ok');
   toast('Profile added to identity');
@@ -682,28 +775,28 @@ function addProfile(id,platform,url){
 function renderDossiers(){
   saveDossiers();
   $('#dossierCount').textContent = dossiers.length+(dossiers.length===1?' IDENTITY':' IDENTITIES');
-  const list=$('#dossierList');
+  var list=$('#dossierList');
   if(!dossiers.length){
     list.innerHTML='<div class="empty">No identities filed yet — analyze a photo, then press “FILE AS NEW IDENTITY”.</div>';
     return;
   }
-  const best=(state.desc&&state.match)?state.match.dossier.id:null;
-  let rows;
+  var best=(state.desc&&state.match)?state.match.dossier.id:null;
+  var rows;
   if(state.desc){
-    rows=dossiers.slice().map(d=>{
-      const dd=dist(state.desc,d.desc);
-      return {d,dd,v:verdictOf(dd)};
-    }).sort((a,b)=>a.dd-b.dd);
-  }else rows=dossiers.map(d=>({d,dd:null,v:null}));
+    rows=dossiers.map(function(d){ var dd=(d.desc&&d.desc.length===128)?dist(state.desc,d.desc):NaN;
+      return {d:d, dd:dd, v:verdictOf(isNaN(dd)?null:dd)}; });
+    rows.sort(function(a,b){ return a.dd-b.dd; });
+  }else rows=dossiers.map(function(d){ return {d:d, dd:null, v:null}; });
   list.innerHTML='';
-  rows.forEach(({d,dd,v})=>{
-    const row=document.createElement('div');
+  rows.forEach(function(r){
+    var d=r.d, dd=r.dd, v=r.v;
+    var row=document.createElement('div');
     row.className='d-row'+(d.id===best?' best':'');
     row.innerHTML =
       '<img class="d-thumb" src="'+d.thumb+'" alt="">'+
       '<div class="d-main"><div class="d-top"><span class="d-name">'+escapeHtml(d.name)+'</span>'+
         '<span class="d-sig">'+escapeHtml(d.sig)+'</span>'+
-        (dd!=null ? '<span class="d-dist '+(v?v.cls:'')+'">'+(v? 'Δ '+dd.toFixed(3)+' · '+v.label : 'Δ '+dd.toFixed(3)+' · NO MATCH')+'</span>' : '')+
+        (dd!==null && !isNaN(dd) ? '<span class="d-dist '+(v?v.cls:'')+'">'+(v? 'Δ '+dd.toFixed(3)+' · '+v.label : 'Δ '+dd.toFixed(3)+' · NO MATCH')+'</span>' : '')+
       '</div>'+
       '<div class="d-chips">'+
         (d.profiles.length? d.profiles.map(chipHTML).join('') : '')+
@@ -717,48 +810,56 @@ function renderDossiers(){
       '<button class="iconbtn d-del" data-id="'+d.id+'" title="remove identity"><i data-lucide="trash-2"></i></button>';
     list.appendChild(row);
   });
-  lucide.createIcons();
+  if(window.lucide) lucide.createIcons();
 }
-$('#dossierList').addEventListener('click',e=>{
-  const addBtn=e.target.closest('.d-add');
+$('#dossierList').addEventListener('click',function(e){
+  var addBtn=e.target.closest('.d-add');
   if(addBtn){ addBtn.closest('.d-row').querySelector('.d-form').classList.toggle('hidden'); return; }
-  const save=e.target.closest('.d-save');
+  var save=e.target.closest('.d-save');
   if(save){
-    const row=save.closest('.d-row');
-    const plat=row.querySelector('select').value, url=row.querySelector('.d-url').value.trim();
-    if(addProfile(save.dataset.id,plat,url)){ row.querySelector('.d-url').value=''; row.querySelector('.d-form').classList.add('hidden'); }
+    var row=save.closest('.d-row');
+    var plat=row.querySelector('select').value, url=row.querySelector('.d-url').value.trim();
+    if(addProfile(save.getAttribute('data-id'),plat,url)){
+      row.querySelector('.d-url').value='';
+      row.querySelector('.d-form').classList.add('hidden');
+    }
     return;
   }
-  const del=e.target.closest('.d-del');
+  var del=e.target.closest('.d-del');
   if(del){
-    const id=del.dataset.id, t=Date.now();
+    var id=del.getAttribute('data-id'), t=Date.now();
     if(del.dataset.armed && t-del.dataset.armed<3500){
-      const d=dossiers.find(x=>x.id===id);
-      dossiers=dossiers.filter(x=>x.id!==id);
+      var d=null; for(var i=0;i<dossiers.length;i++) if(dossiers[i].id===id){ d=dossiers[i]; break; }
+      dossiers=dossiers.filter(function(x){ return x.id!==id; });
       if(state.match && state.match.dossier.id===id){ state.match=null; $('#matchPanel').classList.add('hidden'); }
       renderDossiers(); log('watchlist: identity removed — '+(d?d.name:'')); toast('Identity removed');
     }else{
       del.dataset.armed=t; del.classList.add('confirm'); del.textContent='SURE?';
-      setTimeout(()=>{ if(!del.isConnected) return; del.classList.remove('confirm');
-        del.dataset.armed=''; del.innerHTML='<i data-lucide="trash-2"></i>'; lucide.createIcons(); },3200);
+      setTimeout(function(){ if(!del.isConnected) return; del.classList.remove('confirm');
+        del.removeAttribute('data-armed'); del.innerHTML='<i data-lucide="trash-2"></i>';
+        if(window.lucide) lucide.createIcons(); },3200);
     }
   }
 });
 
 /* ================= file identity ================= */
-$('#btnFileNew').onclick=()=>{
+$('#btnFileNew').onclick=function(){
   $('#fileRow').classList.add('hidden');
   $('#nameForm').classList.remove('hidden');
   $('#nameInput').focus();
 };
-$('#btnCancelName').onclick=()=>{ $('#nameForm').classList.add('hidden'); $('#fileRow').classList.remove('hidden'); };
-$('#btnSaveName').onclick=()=>{
-  const name=$('#nameInput').value.trim();
+$('#btnCancelName').onclick=function(){ $('#nameForm').classList.add('hidden'); $('#fileRow').classList.remove('hidden'); };
+$('#btnSaveName').onclick=function(){
+  var name=$('#nameInput').value.trim();
   if(!name){ toast('Give the identity a name'); return; }
   if(!state.desc){ toast('No specimen on file'); return; }
+  var id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID()
+        : ((window.crypto && crypto.getRandomValues) ? (function(){
+            var a=new Uint8Array(8); crypto.getRandomValues(a);
+            var s=''; for(var i=0;i<8;i++) s+=('0'+a[i].toString(16)).slice(-2); return 'id-'+s;
+          })() : 'id-'+Date.now().toString(36)+Math.random().toString(36).slice(2));
   dossiers.push({
-    id: (crypto.randomUUID?crypto.randomUUID():'id'+Date.now()+Math.random()),
-    name, desc:state.desc, sig:state.sigId,
+    id:id, name:name, desc:state.desc, sig:state.sigId,
     thumb:$('#cropCanvas').toDataURL('image/jpeg',0.72),
     landmarks:state.landmarks, profiles:[], added:Date.now()
   });
@@ -771,45 +872,63 @@ $('#btnSaveName').onclick=()=>{
 };
 
 /* ================= input wiring ================= */
-const fileInput=$('#fileInput');
-$('#dropzone').onclick=()=>fileInput.click();
-$('#btnRetry').onclick=()=>fileInput.click();
-fileInput.onchange=()=>{ if(fileInput.files[0]) handleFile(fileInput.files[0]); fileInput.value=''; };
-const photoWrap=$('#photoWrap');
-['dragover','dragenter'].forEach(ev=>photoWrap.addEventListener(ev,e=>{ e.preventDefault(); photoWrap.classList.add('drag'); }));
-['dragleave','drop'].forEach(ev=>photoWrap.addEventListener(ev,e=>{ e.preventDefault(); photoWrap.classList.remove('drag'); }));
-photoWrap.addEventListener('drop',e=>{ const f=e.dataTransfer.files[0]; if(f) handleFile(f); });
-window.addEventListener('paste',e=>{
-  const items=(e.clipboardData||{}).items||[];
-  for(const it of items){
-    if(it.type && it.type.startsWith('image/')){ handleFile(it.getAsFile()); e.preventDefault(); return; }
+var fileInput=$('#fileInput');
+$('#dropzone').onclick=function(){ fileInput.click(); };
+$('#btnRetry').onclick=function(){ fileInput.click(); };
+fileInput.onchange=function(){ if(fileInput.files && fileInput.files[0]) handleFile(fileInput.files[0]); fileInput.value=''; };
+var photoWrap=$('#photoWrap');
+['dragover','dragenter'].forEach(function(ev){ photoWrap.addEventListener(ev,function(e){ e.preventDefault(); photoWrap.classList.add('drag'); }); });
+['dragleave','drop'].forEach(function(ev){ photoWrap.addEventListener(ev,function(e){ e.preventDefault(); photoWrap.classList.remove('drag'); }); });
+photoWrap.addEventListener('drop',function(e){
+  var f=e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+  if(f) handleFile(f);
+});
+/* iOS Safari < 13 has no clipboard paste for images — listener is simply a no-op there */
+window.addEventListener('paste',function(e){
+  var cd=e.clipboardData; if(!cd || !cd.items) return;
+  for(var i=0;i<cd.items.length;i++){
+    var it=cd.items[i];
+    if(it.type && it.type.indexOf('image/')===0){
+      var f=it.getAsFile ? it.getAsFile() : null;
+      if(f){ handleFile(f); e.preventDefault(); return; }
+    }
   }
 });
-$('#btnReset').onclick=()=>{
+$('#btnReset').onclick=function(){
   resetSpecimen();
   $('#canvasWrap').classList.add('hidden');
   $('#dropzone').classList.remove('hidden');
   $('#fileMeta').textContent='';
   log('console: reset — awaiting evidence');
 };
-$('#btnCopyUrl').onclick=async()=>{
+$('#btnCopyUrl').onclick=function(){
   if(!state.hosted){ toast('Nothing hosted yet'); return; }
-  try{ await navigator.clipboard.writeText(state.hosted); toast('Hosted specimen URL copied'); }
-  catch(e){ toast('Clipboard blocked — copy it from the URL line'); }
+  var url=state.hosted;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(url).then(
+      function(){ toast('Hosted specimen URL copied'); },
+      function(){ toast('Clipboard blocked — copy it from the URL line'); }
+    );
+  }else{
+    var ta=document.createElement('textarea'); ta.value=url;
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); toast('Hosted specimen URL copied'); }
+    catch(e){ toast('Copy failed — select the URL manually'); }
+    document.remove ? null : document.body.removeChild(ta);
+  }
 };
 
-/* ================= file intake (REV 1.1 — hardened) ================= */
+/* ================= file intake (hardened, Safari-safe) ================= */
 async function handleFile(file) {
-  if (!file || !file.type.startsWith('image/')) {
+  if (!file || !file.type || file.type.indexOf('image/') !== 0) {
     toast('That does not look like an image file');
     return;
   }
-
   if (state.busy) return;
 
   state.busy = true;
-  let url = null;
-  let stage = 'initialisation';
+  var url = null;
+  var stage = 'initialisation';
 
   try {
     resetSpecimen();
@@ -819,36 +938,45 @@ async function handleFile(file) {
 
     stage = 'image decoding';
     url = URL.createObjectURL(file);
-    const img = await loadImg(url);
+    var img = await loadImg(url);          /* rejects with proper Error if Safari can't decode */
 
     stage = 'image processing';
-    await analyze(img, url, file);
+    /* Detection runs on a size-capped canvas: avoids the iOS canvas-area limit
+       (~16.7M px) and guarantees decoded pixels for tf.js — pass the canvas,
+       never the <img>, into face-api. All local. */
+    var work = makeWorkCanvas(img);
+    URL.revokeObjectURL(url);             /* pixels are already in the work canvas — free the blob now */
+    url = null;
+
+    await analyze(work, file);
 
   } catch (e) {
-    const message = e?.message || String(e);
-
-    console.error('FACEPRINT:', stage, e);
-    log(stage + ': ' + message, 'err');
+    var message = (e && e.message) ? e.message : String(e);
+    if (window.console && console.error) console.error('FACEPRINT:', stage, e);
+    log(stage + ' failed: ' + message, 'err');
     toast('Processing failed: ' + message);
 
-    // recover the interface so the user can drop another photo
+    /* recover the interface so the user can immediately drop another photo */
     $('#canvasWrap').classList.add('hidden');
+    $('#noFace').classList.add('hidden');
     $('#dropzone').classList.remove('hidden');
 
   } finally {
     if (url) URL.revokeObjectURL(url);
-
     $('#scanline').classList.remove('on');
     state.busy = false;
   }
 }
 
 /* ================= boot ================= */
-log('boot: faceprint console rev 1.1 — local biometrics, web trace');
+if(!window.lucide){
+  log('boot: icon library failed to load (app still works)','err');
+}
+log('boot: faceprint console rev 1.2 — local biometrics, web trace');
 log('nets: requesting models (detector / landmarks / recognition)…');
 state.modelPromise = loadModels();
 renderChannels(); updateHostRow(); renderDossiers();
-lucide.createIcons();
+if(window.lucide) lucide.createIcons();
 </script>
 </body>
 </html>

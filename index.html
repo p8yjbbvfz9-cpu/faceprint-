@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FACEPRINT | Photo workbench</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#d9d1bc;color:#1a160a;padding:clamp(12px,3vw,30px);font:15px/1.6 ui-monospace,monospace}main{max-width:1200px;margin:auto;border:2px solid;background:#efe8d9}header,footer{padding:14px 24px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;border-bottom:1px solid;font-size:13px;letter-spacing:.08em;text-transform:uppercase}.hero{padding:32px;display:grid;grid-template-columns:1.5fr 1fr;gap:30px;align-items:end;border-bottom:2px solid}h1{font:clamp(48px,8vw,88px)/.96 Georgia,serif;margin:0;font-weight:400;letter-spacing:-.04em}em{color:#c22f1a}h2{font:30px Georgia,serif;margin:0}p{margin:0 0 12px}.steps{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid}.step{padding:14px;border-right:1px solid #1a160a30}.step small{display:block;color:#715d49}.step.active{background:#c22f1a;color:white}.step.active small{color:white}.work{display:grid;grid-template-columns:1.1fr .9fr}.panel{padding:24px;min-width:0}.panel:first-child{border-right:1px solid #1a160a44}.head{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid #1a160a66;padding-bottom:12px;margin-bottom:18px}button,.button{font:inherit;cursor:pointer;padding:9px 13px;border:1px solid #1a160a;background:transparent;color:inherit;text-decoration:none;display:inline-block}button:hover,.button:hover{background:#1a160a;color:#efe8d9}button:disabled{opacity:.4;cursor:default}.primary{background:#c22f1a;color:white;border-color:#c22f1a}.drop{min-height:320px;border:2px dashed #1a160a55;display:grid;place-content:center;text-align:center;padding:24px;gap:12px}.drop.over{border-color:#c22f1a;background:#f7f2e6}.drop h2{font-style:italic}.preview{position:relative;background:#1a160a;line-height:0;touch-action:none}.preview img{width:100%;display:block}.selection{position:absolute;border:2px solid #c22f1a;box-shadow:0 0 0 100vmax #0005;pointer-events:none}.preview{overflow:hidden}.card{background:#f7f2e6;padding:12px;box-shadow:6px 7px #1a160a24;max-width:340px;margin:0 auto 22px}.card img{width:100%;display:block}.empty{min-height:220px;border:1px dashed #1a160a55;display:grid;place-content:center;text-align:center;padding:20px;color:#74644f}.row{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}.status{min-height:48px;color:#9e2819}.meta{font-size:13px;margin-top:10px;overflow-wrap:anywhere}label{display:block;margin-top:10px}input[type=range]{width:100%;accent-color:#c22f1a}footer{border-top:1px solid;border-bottom:0;text-transform:none;letter-spacing:0}.hidden,[hidden]{display:none!important}@media(max-width:800px){.hero,.work{grid-template-columns:1fr}.panel:first-child{border-right:0;border-bottom:1px solid}.steps{grid-template-columns:1fr 1fr}.hero,.panel{padding:18px}}
+</style>
+</head>
+<body>
+<main>
+<header><span>FACEPRINT / Photo workbench</span><span>Local processing · GitHub Pages ready</span></header>
+<section class="hero"><h1>One photograph.<br><em>A closer look.</em></h1><p>Open an image, select an area and create a clean crop. Try the illustrated sample or your own photograph. All processing takes place in this browser.</p></section>
+<section class="steps" aria-label="Workflow"><div class="step active" id="s1">01 / Load<small>Choose image</small></div><div class="step" id="s2">02 / Select<small>Frame the crop</small></div><div class="step" id="s3">03 / Preview<small>Prepare image</small></div><div class="step" id="s4">04 / Export<small>Save locally</small></div></section>
+<section class="work">
+<div class="panel">
+<div class="head"><h2>Photograph</h2><button id="reset">New image</button></div>
+<div class="drop" id="drop"><h2>Drop an image here</h2><p>JPG · PNG · WebP<br>Maximum 15 MB</p><button class="primary" id="browse">Choose photograph</button><button id="sample">Try illustrated sample</button></div>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp" hidden>
+<div id="editor" hidden><div class="preview" id="frame"><img id="photo" alt="Loaded photograph"><div class="selection" id="selection"></div></div><div class="meta" id="meta"></div><p>Drag or tap the image to reposition the selection, or adjust the sliders below.</p><label>Horizontal position <input id="x" type="range" min="0" max="100" value="50"></label><label>Vertical position <input id="y" type="range" min="0" max="100" value="50"></label><label>Selection size <input id="size" type="range" min="10" max="100" value="60"></label><div class="row"><button id="detect">Suggest face crop</button><button class="primary" id="crop">Create crop</button></div></div>
+<p class="status" id="status" role="status" aria-live="polite">Ready for an image.</p>
+</div>
+<div class="panel">
+<div class="head"><h2>Crop preview</h2></div>
+<div class="empty" id="empty">Awaiting selection<br>Your crop will appear here</div>
+<div class="card" id="card" hidden><img id="result" alt="Cropped photograph"><div class="meta" id="resultMeta"></div></div>
+<div class="row"><button class="primary" id="save" disabled>Download JPEG</button></div>
+<p>Output is capped at 1,000 pixels on the longest side. No image is published or sent to a search service.</p>
+</div>
+</section>
+<footer><span>Static HTML · No server or keys required</span><span>Face suggestions depend on browser support; manual cropping always works.</span></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const photo=$('photo'), frame=$('frame'), file=$('file'), drop=$('drop');
+let run=0,objectURL=null,resultURL=null,ready=false;
+const say=t=>$('status').textContent=t;
+function stage(n){for(let i=1;i<=4;i++)$('s'+i).classList.toggle('active',i===n)}
+function clearResult(){if(resultURL)URL.revokeObjectURL(resultURL);resultURL=null;$('result').removeAttribute('src');$('card').hidden=true;$('empty').hidden=false;$('save').disabled=true}
+function reset(){++run;ready=false;if(objectURL)URL.revokeObjectURL(objectURL);objectURL=null;photo.removeAttribute('src');clearResult();$('editor').hidden=true;drop.hidden=false;file.value='';stage(1);say('Ready for an image.')}
+function box(){const w=photo.naturalWidth,h=photo.naturalHeight,s=Math.min(w,h)*Number($('size').value)/100;return {x:(w-s)*Number($('x').value)/100,y:(h-s)*Number($('y').value)/100,w:s,h:s}}
+function update(){if(!ready)return;const b=box(),sel=$('selection');sel.style.left=100*b.x/photo.naturalWidth+'%';sel.style.top=100*b.y/photo.naturalHeight+'%';sel.style.width=100*b.w/photo.naturalWidth+'%';sel.style.height=100*b.h/photo.naturalHeight+'%'}
+async function load(blob,name){if(!blob||!/^image\/(jpeg|png|webp)$/.test(blob.type)){say('Choose a JPG, PNG or WebP image.');return}if(blob.size>15*1024*1024){say('Image exceeds 15 MB.');return}reset();const token=run;const url=URL.createObjectURL(blob);objectURL=url;say('Reading image…');const probe=new Image();probe.src=url;try{await probe.decode();if(token!==run)return;if(probe.naturalWidth*probe.naturalHeight>30e6||!probe.naturalWidth||!probe.naturalHeight){reset();say('Image exceeds the 30-megapixel limit or is invalid.');return}photo.src=url;await photo.decode();if(token!==run)return;ready=true;drop.hidden=true;$('editor').hidden=false;$('x').value=50;$('y').value=50;$('size').value=60;$('meta').textContent=name+' · '+photo.naturalWidth+' × '+photo.naturalHeight+' px';update();stage(2);say('Image loaded. Adjust the crop or request a face suggestion.')}catch(e){if(token===run){reset();say('Unable to decode this image.')}}}
+function changed(){if(!ready)return;++run;clearResult();update();stage(2)}
+for(const id of ['x','y','size'])$(id).addEventListener('input',changed);
+function point(e){if(!ready)return;const r=frame.getBoundingClientRect(),b=box(),w=photo.naturalWidth,h=photo.naturalHeight;const x=((e.clientX-r.left)/r.width*w-b.w/2)/Math.max(1,w-b.w);const y=((e.clientY-r.top)/r.height*h-b.h/2)/Math.max(1,h-b.h);$('x').value=Math.max(0,Math.min(100,x*100));$('y').value=Math.max(0,Math.min(100,y*100));changed()}
+frame.addEventListener('pointerdown',e=>{frame.setPointerCapture(e.pointerId);point(e)});frame.addEventListener('pointermove',e=>{if(frame.hasPointerCapture(e.pointerId))point(e)});
+$('reset').onclick=reset;$('browse').onclick=()=>file.click();file.onchange=()=>{const f=file.files[0];if(f)load(f,f.name)};
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];if(f)load(f,f.name)};
+window.addEventListener('paste',e=>{const f=[...(e.clipboardData?.files||[])].find(f=>f.type.startsWith('image/'));if(f){e.preventDefault();load(f,'Clipboard image')}});
+$('sample').onclick=()=>{const c=document.createElement('canvas');c.width=900;c.height=700;const g=c.getContext('2d');g.fillStyle='#b0baae';g.fillRect(0,0,900,700);g.fillStyle='#e1b67d';g.fillRect(110,100,210,420);g.fillStyle='#394f43';g.beginPath();g.arc(570,310,155,0,Math.PI*2);g.fill();g.fillStyle='#efe8d9';g.font='bold 48px Georgia';g.fillText('SAMPLE',470,325);g.fillStyle='#c22f1a';g.fillRect(380,540,370,65);c.toBlob(b=>{if(b)load(b,'Illustrated sample')},'image/png')};
+$('detect').onclick=async()=>{if(!ready)return;if(!('FaceDetector' in window)){say('Automatic face suggestions are unavailable in this browser. Use the selection sliders.');return}const token=++run;say('Checking locally for a face…');try{const faces=await new FaceDetector({maxDetectedFaces:1}).detect(photo);if(token!==run)return;if(!faces.length){say('No face detected. Adjust the selection manually.');return}const b=faces[0].boundingBox,w=photo.naturalWidth,h=photo.naturalHeight,s=Math.min(Math.min(w,h),Math.max(b.width,b.height)*1.3);$('size').value=100*s/Math.min(w,h);const actual=box().w;$('x').value=100*(b.x+b.width/2-actual/2)/Math.max(1,w-actual);$('y').value=100*(b.y+b.height/2-actual/2)/Math.max(1,h-actual);changed();say('Suggested crop ready. Adjust if necessary.')}catch(e){if(token===run)say('Face suggestion unavailable. Use the manual selection.')}};
+$('crop').onclick=()=>{if(!ready)return;const token=++run;clearResult();try{const b=box(),c=document.createElement('canvas');c.width=c.height=Math.max(1,Math.round(Math.min(1000,b.w)));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(photo,b.x,b.y,b.w,b.h,0,0,c.width,c.height);c.toBlob(blob=>{if(token!==run)return;if(!blob){say('Could not encode crop.');return}resultURL=URL.createObjectURL(blob);$('result').src=resultURL;$('resultMeta').textContent=c.width+' × '+c.height+' px · JPEG';$('card').hidden=false;$('empty').hidden=true;$('save').disabled=false;stage(3);say('Crop ready to download.');},'image/jpeg',.92)}catch(e){say('Could not create crop. Try another image.')}};
+$('save').onclick=()=>{if(!resultURL)return;const a=document.createElement('a');a.href=resultURL;a.download='faceprint-crop.jpg';a.click();stage(4);say('Download requested.')};
+</script>
+</body>
+</html>
